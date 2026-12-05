@@ -1,0 +1,2933 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>SOLUCIONES ACEVEDO - Sistema de Gestión de Préstamos</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #16a34a;
+            --warning: #ca8a04;
+            --danger: #dc2626;
+            --interest: #7c3aed;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            width: 100%;
+            overflow-x: hidden;
+        }
+
+        /* Estructura principal: Flujo natural en móvil, sidebar fijo en escritorio */
+        .app-shell {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            width: 100%;
+        }
+
+        /* Barra de Navegación */
+        .sidebar {
+            width: 100%;
+            background-color: #0f172a;
+            color: #ffffff;
+            padding: 0.65rem 0.75rem;
+            position: relative;
+            z-index: 20;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+        }
+
+        .brand-box {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.65rem;
+            padding-bottom: 0.55rem;
+            margin-bottom: 0.55rem;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        .brand-logo-wrap {
+            width: 44px;
+            height: 36px;
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 0.96rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            color: #f8fafc;
+            line-height: 1.1;
+        }
+
+        .brand-subtitle {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            color: #38bdf8;
+            margin-top: 0.12rem;
+        }
+
+        .sidebar-nav-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.35rem;
+            width: 100%;
+        }
+
+        .nav-btn {
+            background: #1e293b;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #cbd5e1;
+            padding: 0.55rem 0.25rem;
+            font-size: 0.74rem;
+            font-weight: 600;
+            border-radius: 0.55rem;
+            cursor: pointer;
+            touch-action: manipulation;
+            position: relative;
+            z-index: 25;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 0.18rem;
+            min-height: 48px;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .nav-btn:hover {
+            background-color: #334155;
+            color: #ffffff;
+        }
+
+        .nav-btn.active {
+            background-color: var(--primary);
+            border-color: #60a5fa;
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        .nav-alert-pill {
+            position: absolute;
+            top: 3px;
+            right: 4px;
+            background-color: var(--danger);
+            color: #ffffff;
+            font-size: 0.62rem;
+            font-weight: 800;
+            padding: 0.05rem 0.35rem;
+            border-radius: 999px;
+            min-width: 18px;
+            text-align: center;
+        }
+
+        /* Contenido Principal */
+        .main-content {
+            flex: 1;
+            width: 100%;
+            padding: 0.9rem;
+            background-color: var(--bg);
+        }
+
+        /* Escritorio (>= 769px): Sidebar lateral izquierdo fijo */
+        @media (min-width: 769px) {
+            .app-shell {
+                flex-direction: row;
+            }
+
+            .sidebar {
+                width: 240px;
+                height: 100vh;
+                position: fixed;
+                top: 0;
+                left: 0;
+                padding: 1.25rem 0.95rem;
+                display: flex;
+                flex-direction: column;
+                box-shadow: 2px 0 12px rgba(15, 23, 42, 0.15);
+            }
+
+            .brand-box {
+                flex-direction: column;
+                text-align: center;
+                padding-bottom: 1rem;
+                margin-bottom: 1rem;
+            }
+
+            .brand-logo-wrap {
+                width: 76px;
+                height: 60px;
+                margin-bottom: 0.25rem;
+            }
+
+            .brand-title {
+                font-size: 1.06rem;
+            }
+
+            .brand-subtitle {
+                font-size: 0.74rem;
+            }
+
+            .sidebar-nav-grid {
+                display: flex;
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .nav-btn {
+                background: transparent;
+                border: none;
+                flex-direction: row;
+                justify-content: space-between;
+                text-align: left;
+                padding: 0.82rem 0.9rem;
+                font-size: 0.92rem;
+                min-height: 44px;
+            }
+
+            .nav-alert-pill {
+                position: static;
+                font-size: 0.72rem;
+                padding: 0.12rem 0.48rem;
+                min-width: 22px;
+            }
+
+            .main-content {
+                margin-left: 240px;
+                max-width: calc(100vw - 240px);
+                padding: 1.75rem;
+            }
+        }
+
+        /* Modo Horizontal en pantallas de 6 pulgadas */
+        @media (max-width: 920px) and (max-height: 500px) and (orientation: landscape) {
+            .sidebar {
+                display: flex;
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+                padding: 0.4rem 0.75rem;
+                gap: 0.5rem;
+            }
+
+            .brand-box {
+                border-bottom: none;
+                padding-bottom: 0;
+                margin-bottom: 0;
+                justify-content: flex-start;
+            }
+
+            .brand-logo-wrap {
+                width: 34px;
+                height: 28px;
+            }
+
+            .brand-title {
+                font-size: 0.84rem;
+            }
+
+            .brand-subtitle {
+                font-size: 0.62rem;
+            }
+
+            .sidebar-nav-grid {
+                width: auto;
+                display: flex;
+                flex-direction: row;
+                gap: 0.35rem;
+            }
+
+            .nav-btn {
+                flex-direction: row;
+                padding: 0.38rem 0.65rem;
+                font-size: 0.76rem;
+                min-height: 36px;
+                white-space: nowrap;
+            }
+
+            .nav-alert-pill {
+                position: static;
+            }
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .header h1 {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        @media (min-width: 769px) {
+            .header h1 {
+                font-size: 1.65rem;
+            }
+        }
+
+        .module {
+            display: none;
+        }
+
+        .module.active {
+            display: block;
+            animation: fadeIn 0.18s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(3px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Tarjetas KPI */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.7rem;
+            margin-bottom: 1.25rem;
+        }
+
+        @media (min-width: 769px) {
+            .kpi-grid {
+                grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+                gap: 1rem;
+                margin-bottom: 1.5rem;
+            }
+        }
+
+        .kpi-card {
+            background: var(--surface);
+            padding: 0.9rem 0.85rem;
+            border-radius: 0.75rem;
+            border: 1px solid var(--border);
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        }
+
+        @media (min-width: 769px) {
+            .kpi-card {
+                padding: 1.25rem;
+            }
+        }
+
+        .kpi-title {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            font-weight: 700;
+            margin-bottom: 0.3rem;
+        }
+
+        .kpi-value {
+            font-size: 1.18rem;
+            font-weight: 800;
+            color: #0f172a;
+            word-break: break-word;
+        }
+
+        @media (min-width: 769px) {
+            .kpi-title { font-size: 0.78rem; }
+            .kpi-value { font-size: 1.48rem; }
+        }
+
+        /* Tarjetas Generales */
+        .card {
+            background: var(--surface);
+            border-radius: 0.75rem;
+            border: 1px solid var(--border);
+            padding: 1rem;
+            margin-bottom: 1.15rem;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        }
+
+        @media (min-width: 769px) {
+            .card {
+                padding: 1.35rem;
+                margin-bottom: 1.35rem;
+            }
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .card-header h3 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        /* Panel Rendimiento por Cliente en Dashboard */
+        .analytics-filter-bar {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 0.65rem;
+            padding: 0.9rem;
+            margin-bottom: 1rem;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.75rem;
+            align-items: end;
+        }
+
+        @media (min-width: 640px) {
+            .analytics-filter-bar {
+                grid-template-columns: 1.5fr 1fr 1fr auto;
+            }
+        }
+
+        .mini-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.65rem;
+            margin-bottom: 1rem;
+        }
+
+        @media (min-width: 769px) {
+            .mini-kpi-grid {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 0.85rem;
+            }
+        }
+
+        .mini-kpi-box {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 0.6rem;
+            padding: 0.75rem 0.85rem;
+        }
+
+        .mini-kpi-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .mini-kpi-num {
+            font-size: 1.12rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .client-detail-banner {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 0.6rem;
+            padding: 0.85rem 1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+        }
+
+        /* Panel Alerta de Visita */
+        .alert-card {
+            background: #fffbeb;
+            border: 1px solid #fcd34d;
+            border-left: 5px solid #d97706;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            margin-bottom: 1.15rem;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        }
+
+        .alert-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.75rem;
+        }
+
+        @media (min-width: 769px) {
+            .alert-list {
+                grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            }
+        }
+
+        .alert-item {
+            background: #ffffff;
+            border: 1px solid #fde68a;
+            border-radius: 0.65rem;
+            padding: 0.9rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 0.6rem;
+        }
+
+        .alert-item.overdue {
+            border-color: #fca5a5;
+            border-left: 4px solid var(--danger);
+        }
+
+        /* Formularios */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+        }
+
+        @media (min-width: 600px) {
+            .form-grid {
+                grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+                gap: 0.9rem;
+            }
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        label {
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        input, select {
+            padding: 0.62rem 0.75rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.5rem;
+            font-size: 16px;
+            min-height: 44px;
+            background-color: #ffffff;
+            color: #1e293b;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+        }
+
+        /* Botones */
+        .btn {
+            padding: 0.62rem 1.05rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            touch-action: manipulation;
+            min-height: 42px;
+            transition: transform 0.1s ease, background-color 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary { background: var(--primary); color: #ffffff; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-success { background: var(--success); color: #ffffff; }
+        .btn-success:hover { background: #15803d; }
+        .btn-whatsapp { background: #16a34a; color: #ffffff; }
+        .btn-whatsapp:hover { background: #15803d; }
+        .btn-interest { background: var(--interest); color: #ffffff; }
+        .btn-interest:hover { background: #6d28d9; }
+        .btn-danger { background: var(--danger); color: #ffffff; }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-warning { background: #d97706; color: #ffffff; }
+        .btn-warning:hover { background: #b45309; }
+        .btn-secondary { background: #e2e8f0; color: #1e293b; }
+        .btn-secondary:hover { background: #cbd5e1; }
+        .btn-sm { padding: 0.4rem 0.65rem; font-size: 0.8rem; min-height: 36px; }
+
+        /* Tablas */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.86rem;
+        }
+
+        th, td {
+            padding: 0.75rem 0.8rem;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+
+        th {
+            background-color: #f8fafc;
+            font-weight: 700;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        /* Badges */
+        .badge {
+            padding: 0.24rem 0.58rem;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        .badge-active { background: #fef08a; color: #854d0e; }
+        .badge-paid { background: #dcfce7; color: #166534; }
+        .badge-overdue { background: #fee2e2; color: #991b1b; }
+        .badge-type-interes { background: #ede9fe; color: #5b21b6; }
+        .badge-type-abono { background: #dcfce7; color: #166534; }
+        .badge-type-prestamo { background: #dbeafe; color: #1e40af; }
+
+        /* Estrellas */
+        .stars-display {
+            color: #f59e0b;
+            font-size: 1rem;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        .star-picker {
+            display: flex;
+            justify-content: center;
+            gap: 0.45rem;
+            margin: 1rem 0;
+        }
+
+        .star-btn {
+            background: none;
+            border: none;
+            font-size: 2.3rem;
+            cursor: pointer;
+            touch-action: manipulation;
+            color: #cbd5e1;
+            transition: transform 0.15s, color 0.15s;
+            padding: 0.25rem;
+        }
+
+        .star-btn.selected {
+            color: #f59e0b;
+            transform: scale(1.1);
+        }
+
+        /* Modales */
+        .modal-backdrop {
+            display: none;
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.58);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 0.75rem;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background: #ffffff;
+            color: #1e293b;
+            padding: 1.2rem;
+            border-radius: 0.85rem;
+            width: 100%;
+            max-width: 460px;
+            max-height: 92vh;
+            overflow-y: auto;
+            box-shadow: 0 15px 35px rgba(15, 23, 42, 0.25);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.85rem;
+            padding-bottom: 0.6rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-header h3 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            line-height: 1;
+            cursor: pointer;
+            touch-action: manipulation;
+            color: var(--text-muted);
+            padding: 0.25rem 0.5rem;
+        }
+
+        /* Caja de Desglose */
+        .breakdown-box {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 0.6rem;
+            padding: 0.85rem;
+            margin-bottom: 1rem;
+            font-size: 0.88rem;
+        }
+
+        .breakdown-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.25rem 0;
+        }
+
+        /* Modal Ticket Térmico */
+        .ticket-modal-box {
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            max-height: 92vh;
+            padding: 1rem;
+            overflow: hidden;
+        }
+
+        .ticket-scroll-area {
+            overflow-y: auto;
+            flex: 1;
+            padding-right: 0.15rem;
+        }
+
+        .ticket-paper {
+            background: #ffffff;
+            color: #000000;
+            border: 1px dashed #334155;
+            padding: 1rem 0.9rem;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.84rem;
+            line-height: 1.42;
+            filter: grayscale(100%) contrast(130%);
+        }
+
+        .ticket-center {
+            text-align: center;
+        }
+
+        .ticket-logo-grayscale {
+            width: 72px;
+            height: 58px;
+            margin: 0 auto 0.25rem auto;
+            filter: grayscale(100%) contrast(155%);
+        }
+
+        .ticket-divider {
+            border-top: 1px dashed #000000;
+            margin: 0.55rem 0;
+        }
+
+        .ticket-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.5rem;
+            margin: 0.2rem 0;
+        }
+
+        .ticket-total {
+            font-size: 0.96rem;
+            font-weight: 800;
+            margin-top: 0.25rem;
+        }
+
+        .ticket-signature-box {
+            margin-top: 1.6rem;
+            padding-top: 0.35rem;
+            text-align: center;
+        }
+
+        .ticket-signature-line {
+            width: 82%;
+            margin: 0 auto 0.35rem auto;
+            border-bottom: 1.5px solid #000000;
+            height: 24px;
+        }
+
+        .ticket-signature-label {
+            font-weight: 800;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .ticket-signature-sub {
+            font-size: 0.74rem;
+            color: #1e293b;
+        }
+
+        /* Barra fija con los 3 botones del recibo: Cerrar | Compartir | Imprimir Tiket */
+        .ticket-actions-bar {
+            display: grid;
+            grid-template-columns: 1fr 1.15fr 1.25fr;
+            gap: 0.45rem;
+            margin-top: 0.8rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .ticket-actions-bar .btn {
+            padding: 0.6rem 0.3rem;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 1rem;
+            right: 1rem;
+            background: #0f172a;
+            color: #ffffff;
+            padding: 0.72rem 1.05rem;
+            border-radius: 0.6rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+            z-index: 200;
+            display: none;
+        }
+
+        .toast.show {
+            display: block;
+        }
+
+        /* Impresión Térmica 80mm / 58mm en Escala de Grises */
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+            #modal-ticket,
+            #modal-ticket * {
+                visibility: visible !important;
+            }
+            #modal-ticket {
+                position: fixed !important;
+                inset: 0 !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                display: block !important;
+            }
+            .ticket-modal-box {
+                box-shadow: none !important;
+                border: none !important;
+                max-width: 80mm !important;
+                width: 80mm !important;
+                max-height: none !important;
+                padding: 0 !important;
+                margin: 0 auto !important;
+                overflow: visible !important;
+            }
+            .ticket-scroll-area {
+                overflow: visible !important;
+            }
+            .ticket-paper {
+                border: none !important;
+                width: 100% !important;
+                padding: 2mm !important;
+                color: #000000 !important;
+                background: #ffffff !important;
+                filter: grayscale(100%) contrast(165%) !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-shell">
+        <!-- Navegación Superior en Móvil / Lateral en Escritorio -->
+        <aside class="sidebar">
+            <div class="brand-box">
+                <div class="brand-logo-wrap" id="sidebar-logo-container"></div>
+                <div>
+                    <div class="brand-title">SOLUCIONES</div>
+                    <div class="brand-subtitle">— ACEVEDO —</div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav-grid" aria-label="Módulos principales">
+                <button type="button" class="nav-btn active" data-module="dashboard" onclick="switchModule('dashboard', this)">
+                    <span>📊 Dashboard</span>
+                    <span class="nav-alert-pill" id="nav-alert-badge">0</span>
+                </button>
+                <button type="button" class="nav-btn" data-module="clientes" onclick="switchModule('clientes', this)">
+                    <span>👥 Clientes</span>
+                </button>
+                <button type="button" class="nav-btn" data-module="prestamos" onclick="switchModule('prestamos', this)">
+                    <span>💰 Préstamos</span>
+                </button>
+                <button type="button" class="nav-btn" data-module="historial" onclick="switchModule('historial', this)">
+                    <span>📜 Historial</span>
+                </button>
+            </nav>
+        </aside>
+
+        <!-- Contenido Principal -->
+        <main class="main-content">
+
+            <!-- MÓDULO 1: DASHBOARD -->
+            <section id="dashboard" class="module active">
+                <div class="header">
+                    <h1>Dashboard General</h1>
+                    <button type="button" class="btn btn-primary" onclick="cargarDatosDemo(false)">Cargar Datos de Ejemplo</button>
+                </div>
+
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Capital Prestado</div>
+                        <div class="kpi-value" id="kpi-capital">RD$0.00</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Total a Cobrar (c/ Interés)</div>
+                        <div class="kpi-value" id="kpi-total-cobrar">RD$0.00</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Total Recaudado</div>
+                        <div class="kpi-value" style="color: var(--success);" id="kpi-recaudado">RD$0.00</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Saldo Pendiente</div>
+                        <div class="kpi-value" style="color: var(--warning);" id="kpi-pendiente">RD$0.00</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Clientes / Préstamos Activos</div>
+                        <div class="kpi-value" id="kpi-conteo">0 / 0</div>
+                    </div>
+                </div>
+
+                <!-- Alerta de Visita y Cobro Pendiente -->
+                <div class="alert-card" id="panel-alertas-cobro">
+                    <div class="card-header" style="margin-bottom: 0.8rem;">
+                        <div>
+                            <h3 style="color: #92400e;">🔔 Alerta de Visita y Cobro Pendiente</h3>
+                            <p style="font-size: 0.82rem; color: #78350f; margin-top: 0.15rem;">Clientes pendientes de visita y cobro según su frecuencia de pago.</p>
+                        </div>
+                        <button type="button" class="btn btn-warning btn-sm" onclick="imprimirRutaCobro()">🖨️ Imprimir Ruta</button>
+                    </div>
+                    <div class="alert-list" id="lista-alertas-cobro"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Préstamos Recientes</h3>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Cliente</th>
+                                    <th>Monto Prestado</th>
+                                    <th>Total + Interés</th>
+                                    <th>Saldo Pendiente</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboard-table-body">
+                                <tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No hay préstamos registrados.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- NUEVO PANEL: RENDIMIENTO Y GANANCIAS POR CLIENTE CON FILTROS DE FECHA Y LISTA PLEGABLE -->
+                <div class="card" id="panel-rendimiento-clientes">
+                    <div class="card-header">
+                        <div>
+                            <h3>📈 Rendimiento y Ganancias por Cliente</h3>
+                            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.15rem;">Consulta cuánto has prestado y ganado en intereses filtrando por cliente y rango de fechas.</p>
+                        </div>
+                    </div>
+
+                    <!-- Barra de Filtros -->
+                    <div class="analytics-filter-bar">
+                        <div class="form-group">
+                            <label for="dash-filtro-cliente">Cliente (Lista Plegable)</label>
+                            <select id="dash-filtro-cliente" onchange="renderRendimientoClientes()">
+                                <option value="TODOS">Todos los clientes</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="dash-filtro-inicio">Fecha Inicio</label>
+                            <input type="date" id="dash-filtro-inicio" onchange="renderRendimientoClientes()">
+                        </div>
+                        <div class="form-group">
+                            <label for="dash-filtro-fin">Fecha Fin</label>
+                            <input type="date" id="dash-filtro-fin" onchange="renderRendimientoClientes()">
+                        </div>
+                        <div>
+                            <button type="button" class="btn btn-secondary" style="width: 100%;" onclick="limpiarFiltroRendimiento()">Limpiar / Todo</button>
+                        </div>
+                    </div>
+
+                    <!-- Tarjetas Resumen del Filtro -->
+                    <div class="mini-kpi-grid">
+                        <div class="mini-kpi-box">
+                            <div class="mini-kpi-label">Total Prestado</div>
+                            <div class="mini-kpi-num" id="rend-kpi-prestado">RD$0.00</div>
+                        </div>
+                        <div class="mini-kpi-box">
+                            <div class="mini-kpi-label">Total Cobrado</div>
+                            <div class="mini-kpi-num" style="color: var(--primary);" id="rend-kpi-cobrado">RD$0.00</div>
+                        </div>
+                        <div class="mini-kpi-box">
+                            <div class="mini-kpi-label">Ganancia Neta (Intereses)</div>
+                            <div class="mini-kpi-num" style="color: var(--success);" id="rend-kpi-ganancia">RD$0.00</div>
+                        </div>
+                        <div class="mini-kpi-box">
+                            <div class="mini-kpi-label">Saldo Pendiente</div>
+                            <div class="mini-kpi-num" style="color: var(--warning);" id="rend-kpi-pendiente">RD$0.00</div>
+                        </div>
+                    </div>
+
+                    <!-- Banner de detalle cuando se selecciona un cliente específico -->
+                    <div class="client-detail-banner" id="rend-cliente-banner" style="display: none;">
+                        <div>
+                            <div style="font-weight: 800; font-size: 1rem; color: #0f172a;" id="rend-banner-nombre"></div>
+                            <div style="font-size: 0.82rem; color: #334155;" id="rend-banner-info"></div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:0.65rem;">
+                            <div id="rend-banner-estrellas"></div>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="limpiarFiltroRendimiento()">← Ver Todos</button>
+                        </div>
+                    </div>
+
+                    <!-- Tabla de Rendimiento / Detalle -->
+                    <div class="table-responsive">
+                        <table>
+                            <thead id="rend-table-head">
+                                <tr>
+                                    <th>Cliente y Calificación</th>
+                                    <th>Préstamos</th>
+                                    <th>Capital Prestado</th>
+                                    <th>Total Cobrado</th>
+                                    <th>Ganancia Intereses</th>
+                                    <th>Saldo Pendiente</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rend-table-body">
+                                <tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No hay registros para el filtro seleccionado.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 2: CLIENTES -->
+            <section id="clientes" class="module">
+                <div class="header">
+                    <h1>Gestión de Clientes</h1>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 id="cliente-form-title">Registrar Nuevo Cliente</h3>
+                    </div>
+                    <form id="form-cliente" onsubmit="guardarCliente(event)">
+                        <input type="hidden" id="cliente-id">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Nombre *</label>
+                                <input type="text" id="cliente-nombre" required placeholder="Ej. María González">
+                            </div>
+                            <div class="form-group">
+                                <label>Cédula *</label>
+                                <input type="text" id="cliente-cedula" required placeholder="Ej. 001-1234567-8">
+                            </div>
+                            <div class="form-group">
+                                <label>Dirección *</label>
+                                <input type="text" id="cliente-direccion" required placeholder="Calle, Sector, Ciudad">
+                            </div>
+                            <div class="form-group">
+                                <label>Interés Predeterminado (%) *</label>
+                                <input type="number" id="cliente-interes" step="0.1" min="0" required value="15">
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                            <button type="submit" class="btn btn-primary">Guardar Cliente</button>
+                            <button type="button" class="btn btn-secondary" id="btn-cancelar-cliente" style="display:none;" onclick="resetFormCliente()">Cancelar</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Clientes Registrados</h3>
+                        <input type="text" id="buscar-cliente" placeholder="Buscar por nombre o cédula..." oninput="renderClientes()" style="max-width: 300px; width: 100%;">
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Cédula</th>
+                                    <th>Dirección</th>
+                                    <th>Interés</th>
+                                    <th>Calificación</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clientes-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 3: PRÉSTAMOS -->
+            <section id="prestamos" class="module">
+                <div class="header">
+                    <h1>Gestión de Préstamos</h1>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Otorgar Nuevo Préstamo</h3>
+                    </div>
+                    <form id="form-prestamo" onsubmit="crearPrestamo(event)">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Selección Cliente *</label>
+                                <select id="prestamo-cliente" required onchange="cargarInteresCliente()">
+                                    <option value="">Seleccione un cliente...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Monto (RD$) *</label>
+                                <input type="number" id="prestamo-monto" step="0.01" min="1" required placeholder="10000.00" oninput="calcularSimulacion()">
+                            </div>
+                            <div class="form-group">
+                                <label>Cuotas *</label>
+                                <input type="number" id="prestamo-cuotas" min="1" required placeholder="12" oninput="calcularSimulacion()">
+                            </div>
+                            <div class="form-group">
+                                <label>Tasa de Interés (%) *</label>
+                                <input type="number" id="prestamo-interes" step="0.1" min="0" required placeholder="15" oninput="calcularSimulacion()">
+                            </div>
+                            <div class="form-group">
+                                <label>Frecuencia de Pago</label>
+                                <select id="prestamo-frecuencia">
+                                    <option value="Mensual">Mensual</option>
+                                    <option value="Quincenal">Quincenal</option>
+                                    <option value="Semanal">Semanal</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Fecha de Inicio *</label>
+                                <input type="date" id="prestamo-fecha" required>
+                            </div>
+                        </div>
+
+                        <div style="background: #f8fafc; padding: 0.9rem; border-radius: 0.55rem; margin-bottom: 1rem; border: 1px solid var(--border); display: flex; gap: 1.5rem; flex-wrap: wrap;">
+                            <div><strong>Total a Pagar:</strong> <span id="sim-total" style="color: var(--primary); font-weight:700;">RD$0.00</span></div>
+                            <div><strong>Interés Generado:</strong> <span id="sim-interes" style="color: var(--interest); font-weight:700;">RD$0.00</span></div>
+                            <div><strong>Valor por Cuota:</strong> <span id="sim-cuota" style="color: var(--success); font-weight:700;">RD$0.00</span></div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Registrar Préstamo</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Cartera de Préstamos</h3>
+                        <select id="filtro-estado-prestamo" onchange="renderPrestamos()" style="max-width: 210px; width: 100%;">
+                            <option value="TODOS">Todos los estados</option>
+                            <option value="Activo">Activos</option>
+                            <option value="Pagado">Pagados</option>
+                        </select>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Cliente</th>
+                                    <th>Fecha</th>
+                                    <th>Monto (RD$)</th>
+                                    <th>Total (+Int)</th>
+                                    <th>Cuotas</th>
+                                    <th>Pagado</th>
+                                    <th>Pendiente</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="prestamos-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 4: HISTORIAL / TIKETS -->
+            <section id="historial" class="module">
+                <div class="header">
+                    <h1>Historial y Tikets Emitidos</h1>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Registro de Comprobantes</h3>
+                        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; width:100%; max-width:520px;">
+                            <select id="filtro-tipo-historial" onchange="renderHistorial()" style="flex:1; min-width:175px;">
+                                <option value="TODOS">Todos los Tikets</option>
+                                <option value="INTERES">Pagos (Solo Intereses)</option>
+                                <option value="ABONO">Abonos a Préstamo</option>
+                                <option value="PRESTAMO">Préstamos Emitidos</option>
+                            </select>
+                            <input type="text" id="buscar-historial" placeholder="Buscar cliente o tiket..." oninput="renderHistorial()" style="flex:1; min-width:175px;">
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Tiket / ID</th>
+                                    <th>Tipo</th>
+                                    <th>Cliente</th>
+                                    <th>Préstamo</th>
+                                    <th>Fecha</th>
+                                    <th>Monto</th>
+                                    <th>Detalle</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historial-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL 1: ABONO INTELIGENTE (PRIMERO INTERÉS, RESTO A CAPITAL) -->
+    <div class="modal-backdrop" id="modal-abono">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Registrar Abono a Préstamo</h3>
+                <button type="button" class="close-btn" onclick="cerrarModalAbono()">&times;</button>
+            </div>
+            <form onsubmit="procesarAbono(event)">
+                <input type="hidden" id="abono-prestamo-id">
+                <p style="margin-bottom: 0.35rem; font-size: 0.9rem;">Cliente: <strong id="abono-cliente-nombre"></strong></p>
+                <p style="margin-bottom: 0.35rem; font-size: 0.9rem;">Saldo Pendiente: <strong id="abono-saldo-actual" style="color: var(--danger);"></strong></p>
+                <p style="margin-bottom: 0.85rem; font-size: 0.86rem; color: var(--text-muted);">Cuota Regular: <strong id="abono-cuota-ref" style="color: var(--text);"></strong> | Tasa: <strong id="abono-tasa-ref"></strong></p>
+
+                <div class="form-group" style="margin-bottom: 0.9rem;">
+                    <label>Monto Recibido (RD$) *</label>
+                    <input type="number" id="abono-monto" step="0.01" min="0.01" required oninput="actualizarDesgloseAbono()">
+                </div>
+
+                <div class="breakdown-box">
+                    <div style="font-weight: 700; margin-bottom: 0.35rem; color: #0f172a;">Distribución Automática del Abono:</div>
+                    <div class="breakdown-row">
+                        <span>1. Cubre Interés del Período:</span>
+                        <strong id="desglose-interes" style="color: var(--interest);">RD$0.00</strong>
+                    </div>
+                    <div class="breakdown-row">
+                        <span>2. Abonado Directo a Capital:</span>
+                        <strong id="desglose-capital" style="color: var(--success);">RD$0.00</strong>
+                    </div>
+                    <div class="breakdown-row" style="border-top: 1px dashed #cbd5e1; margin-top: 0.3rem; padding-top: 0.35rem;">
+                        <span>Nuevo Saldo Pendiente:</span>
+                        <strong id="desglose-nuevo-saldo" style="color: #0f172a;">RD$0.00</strong>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+                    <button type="button" class="btn btn-secondary" onclick="cerrarModalAbono()">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Confirmar Abono y Tiket</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: COBRO SOLO INTERESES SOBRE SALDO PENDIENTE -->
+    <div class="modal-backdrop" id="modal-interes">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Cobrar Solo Intereses</h3>
+                <button type="button" class="close-btn" onclick="cerrarModalInteres()">&times;</button>
+            </div>
+            <form onsubmit="procesarCobroInteres(event)">
+                <input type="hidden" id="interes-prestamo-id">
+                <p style="margin-bottom: 0.35rem; font-size: 0.9rem;">Cliente: <strong id="interes-cliente-nombre"></strong></p>
+                <p style="margin-bottom: 0.85rem; font-size: 0.9rem;">Saldo Pendiente Actual: <strong id="interes-saldo-actual" style="color: var(--danger);"></strong></p>
+
+                <div class="breakdown-box">
+                    <div class="breakdown-row">
+                        <span>Tasa de Interés del Cliente:</span>
+                        <strong id="interes-pct-label">0%</strong>
+                    </div>
+                    <div class="breakdown-row">
+                        <span>Solo Intereses a Cobrar Hoy:</span>
+                        <strong id="interes-monto-cobrar" style="color: var(--interest); font-size: 1.05rem;">RD$0.00</strong>
+                    </div>
+                    <div class="breakdown-row" style="border-top: 1px dashed #cbd5e1; margin-top: 0.35rem; padding-top: 0.35rem;">
+                        <span>Saldo Pendiente después del pago:</span>
+                        <strong id="interes-saldo-queda">RD$0.00</strong>
+                    </div>
+                    <div class="breakdown-row">
+                        <span>Cuotas Restantes:</span>
+                        <strong id="interes-cuotas-quedan">0</strong>
+                    </div>
+                </div>
+
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">
+                    Este cobro cubre únicamente los intereses generados sobre el saldo pendiente; las cuotas pendientes y el saldo principal permanecen sin cambios.
+                </p>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+                    <button type="button" class="btn btn-secondary" onclick="cerrarModalInteres()">Cancelar</button>
+                    <button type="submit" class="btn btn-interest">Cobrar Interés y Emitir Tiket</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: VISOR DE RECIBOS TÉRMICOS + FIRMA + COMPARTIR -->
+    <div class="modal-backdrop" id="modal-ticket">
+        <div class="modal ticket-modal-box">
+            <div class="modal-header no-print">
+                <h3>Comprobante / Tiket</h3>
+                <button type="button" class="close-btn" onclick="cerrarModalTicket()">&times;</button>
+            </div>
+
+            <div class="ticket-scroll-area">
+                <div id="ticket-printable" class="ticket-paper">
+                    <div class="ticket-center">
+                        <div class="ticket-logo-grayscale" id="ticket-logo-container"></div>
+                        <div style="font-weight: 800; font-size: 1.05rem; letter-spacing: 0.04em;">SOLUCIONES ACEVEDO</div>
+                        <div style="font-size: 0.74rem;">Servicios Financieros y Préstamos</div>
+                        <div id="ticket-concepto" style="font-weight: 700; margin-top: 0.4rem; text-transform: uppercase; border: 1px solid #000000; padding: 0.15rem 0.35rem; display: inline-block;"></div>
+                    </div>
+
+                    <div class="ticket-divider"></div>
+
+                    <div class="ticket-row"><span>Tiket / Recibo:</span><strong id="ticket-num"></strong></div>
+                    <div class="ticket-row"><span>Préstamo:</span><span id="ticket-prestamo-id"></span></div>
+                    <div class="ticket-row"><span>Fecha:</span><span id="ticket-fecha"></span></div>
+
+                    <div class="ticket-divider"></div>
+
+                    <div><strong>Cliente:</strong> <span id="ticket-cliente"></span></div>
+                    <div><strong>Cédula:</strong> <span id="ticket-cedula"></span></div>
+                    <div><strong>Dirección:</strong> <span id="ticket-direccion"></span></div>
+
+                    <div class="ticket-divider"></div>
+
+                    <div id="ticket-detalle-movimiento"></div>
+
+                    <div class="ticket-divider"></div>
+
+                    <div class="ticket-row">
+                        <span>Cuotas que faltan:</span>
+                        <strong id="ticket-cuotas-faltan"></strong>
+                    </div>
+                    <div class="ticket-row ticket-total">
+                        <span>SALDO PENDIENTE:</span>
+                        <span id="ticket-saldo-pendiente"></span>
+                    </div>
+
+                    <div class="ticket-divider"></div>
+
+                    <div class="ticket-center" style="font-size: 0.75rem;" id="ticket-nota">
+                        Gracias por su pago puntual.
+                    </div>
+
+                    <div class="ticket-signature-box">
+                        <div class="ticket-signature-line"></div>
+                        <div class="ticket-signature-label" id="ticket-firma-titulo">Firma del Cliente</div>
+                        <div class="ticket-signature-sub" id="ticket-firma-nombre"></div>
+                        <div class="ticket-signature-sub" id="ticket-firma-cedula"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="no-print ticket-actions-bar">
+                <button type="button" class="btn btn-secondary" onclick="cerrarModalTicket()">Cerrar</button>
+                <button type="button" class="btn btn-whatsapp" onclick="compartirRecibo()">📤 Compartir</button>
+                <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Imprimir Tiket</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: CALIFICACIÓN DE 5 ESTRELLAS AL SALDAR PRÉSTAMO -->
+    <div class="modal-backdrop" id="modal-estrellas">
+        <div class="modal" style="text-align: center;">
+            <div class="modal-header">
+                <h3>¡Préstamo Saldado!</h3>
+                <button type="button" class="close-btn" onclick="cerrarModalEstrellas()">&times;</button>
+            </div>
+            <p style="font-size: 0.92rem; margin-bottom: 0.35rem;">El cliente <strong id="estrellas-cliente-nombre"></strong> ha completado el pago total de su préstamo.</p>
+            <p style="font-size: 0.84rem; color: var(--text-muted);">Califica su comportamiento y puntualidad de pago (1 a 5 estrellas):</p>
+
+            <div class="star-picker" id="star-picker-container">
+                <button type="button" class="star-btn selected" data-val="1" onclick="seleccionarEstrellas(1)">★</button>
+                <button type="button" class="star-btn selected" data-val="2" onclick="seleccionarEstrellas(2)">★</button>
+                <button type="button" class="star-btn selected" data-val="3" onclick="seleccionarEstrellas(3)">★</button>
+                <button type="button" class="star-btn selected" data-val="4" onclick="seleccionarEstrellas(4)">★</button>
+                <button type="button" class="star-btn selected" data-val="5" onclick="seleccionarEstrellas(5)">★</button>
+            </div>
+
+            <p id="estrellas-texto-desc" style="font-weight: 700; color: #d97706; margin-bottom: 1rem;">5 Estrellas - Excelente Cliente</p>
+
+            <div style="display: flex; justify-content: center; gap: 0.5rem;">
+                <button type="button" class="btn btn-secondary" onclick="cerrarModalEstrellas()">Omitir</button>
+                <button type="button" class="btn btn-primary" onclick="guardarCalificacionEstrellas()">Guardar Calificación</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: CONFIRMACIÓN PERSONALIZADA -->
+    <div class="modal-backdrop" id="modal-confirm">
+        <div class="modal" style="max-width: 390px;">
+            <div class="modal-header">
+                <h3 id="confirm-titulo">Confirmar Acción</h3>
+                <button type="button" class="close-btn" onclick="cerrarModalConfirm()">&times;</button>
+            </div>
+            <p id="confirm-mensaje" style="font-size: 0.92rem; margin-bottom: 1.25rem; color: var(--text);"></p>
+            <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+                <button type="button" class="btn btn-secondary" onclick="cerrarModalConfirm()">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="btn-confirm-ok" onclick="ejecutarConfirmacion()">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 6: PANEL TÁCTIL DE COMPARTIR (RESPALDO SI WEB SHARE NO ESTÁ PERMITIDO) -->
+    <div class="modal-backdrop" id="modal-compartir-fallback">
+        <div class="modal" style="max-width: 410px;">
+            <div class="modal-header">
+                <h3>📤 Compartir Recibo</h3>
+                <button type="button" class="close-btn" onclick="cerrarModalCompartirFallback()">&times;</button>
+            </div>
+            <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+                Selecciona cómo deseas enviar este recibo de <strong>SOLUCIONES ACEVEDO</strong>:
+            </p>
+            <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 0.55rem; padding: 0.5rem; margin-bottom: 0.85rem; text-align: center;">
+                <img id="fallback-recibo-img" alt="Vista previa del recibo" style="max-width: 100%; max-height: 200px; border-radius: 0.35rem; border: 1px dashed #94a3b8;">
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.65rem;">
+                <button type="button" class="btn btn-whatsapp" onclick="enviarPorWhatsAppFallback()">💬 WhatsApp</button>
+                <button type="button" class="btn btn-primary" onclick="descargarImagenReciboFallback()">🖼️ Guardar Imagen</button>
+                <button type="button" class="btn" style="background:#0284c7; color:#ffffff;" onclick="enviarPorSMSFallback()">✉️ Mensajes / SMS</button>
+                <button type="button" class="btn" style="background:#475569; color:#ffffff;" onclick="enviarPorCorreoFallback()">📧 Correo / Mail</button>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+                <button type="button" class="btn btn-secondary" style="flex:1;" onclick="copiarTextoReciboFallback()">📋 Copiar Recibo</button>
+                <button type="button" class="btn" style="background:#cbd5e1; color:#0f172a;" onclick="cerrarModalCompartirFallback()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="canvas-recibo-share" style="display:none;"></canvas>
+    <div class="toast" id="toast-msg"></div>
+
+    <script>
+        let clientes = JSON.parse(localStorage.getItem('sa_clientes')) || [];
+        let prestamos = JSON.parse(localStorage.getItem('sa_prestamos')) || [];
+        let historial = JSON.parse(localStorage.getItem('sa_historial')) || [];
+        let accionConfirmada = null;
+        let estrellasSeleccionadas = 5;
+        let calificacionPendienteClienteId = null;
+        let ultimoDataUrlRecibo = '';
+        let ultimoTextoRecibo = '';
+        let ultimoNombreArchivoRecibo = 'Recibo_Soluciones_Acevedo.png';
+
+        // Emblema Vectorial Oficial SOLUCIONES ACEVEDO
+        const LOGO_SVG = `
+            <svg viewBox="0 0 120 96" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#f8fafc"/>
+                        <stop offset="50%" stop-color="#cbd5e1"/>
+                        <stop offset="100%" stop-color="#64748b"/>
+                    </linearGradient>
+                    <linearGradient id="blueGrad" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stop-color="#0284c7"/>
+                        <stop offset="100%" stop-color="#38bdf8"/>
+                    </linearGradient>
+                </defs>
+                <path d="M26 12 H62 C90 12 104 28 104 48 C104 68 90 84 62 84 H26 L34 74 V22 Z" fill="url(#metalGrad)" stroke="#0f172a" stroke-width="2.5"/>
+                <path d="M46 24 H61 C79 24 89 34 89 48 C89 62 79 72 61 72 H46 Z" fill="#0f172a"/>
+                <rect x="44" y="22" width="18" height="34" rx="2" transform="rotate(-14 44 22)" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+                <rect x="54" y="20" width="18" height="36" rx="2" transform="rotate(-4 54 20)" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+                <rect x="64" y="21" width="19" height="38" rx="2" transform="rotate(6 64 21)" fill="#0f172a" stroke="#7dd3fc" stroke-width="2"/>
+                <text x="72" y="46" fill="#f8fafc" font-family="Arial, sans-serif" font-weight="900" font-size="18" text-anchor="middle">$</text>
+                <path d="M12 58 C24 78 68 82 96 63 L91 56 L112 57 L102 76 L98 69 C66 89 20 84 12 58 Z" fill="url(#blueGrad)" stroke="#0f172a" stroke-width="1.5"/>
+            </svg>
+        `;
+
+        function inyectarLogos() {
+            const sideLogo = document.getElementById('sidebar-logo-container');
+            const tickLogo = document.getElementById('ticket-logo-container');
+            if (sideLogo) sideLogo.innerHTML = LOGO_SVG;
+            if (tickLogo) tickLogo.innerHTML = LOGO_SVG;
+        }
+
+        function switchModule(moduleId, btn) {
+            document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            const target = document.getElementById(moduleId);
+            if (target) target.classList.add('active');
+            if (btn) btn.classList.add('active');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            inyectarLogos();
+            const fechaInput = document.getElementById('prestamo-fecha');
+            if (fechaInput) fechaInput.valueAsDate = new Date();
+
+            document.querySelectorAll('.nav-btn[data-module]').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const mod = this.getAttribute('data-module');
+                    switchModule(mod, this);
+                });
+            });
+
+            if (clientes.length === 0 && prestamos.length === 0) {
+                cargarDatosDemo(true);
+            } else {
+                actualizarTodo();
+            }
+        });
+
+        function guardarStorage() {
+            localStorage.setItem('sa_clientes', JSON.stringify(clientes));
+            localStorage.setItem('sa_prestamos', JSON.stringify(prestamos));
+            localStorage.setItem('sa_historial', JSON.stringify(historial));
+            actualizarTodo();
+        }
+
+        function actualizarTodo() {
+            renderClientes();
+            actualizarSelectClientes();
+            renderPrestamos();
+            renderDashboard();
+            renderHistorial();
+        }
+
+        const formatMoney = (num) => 'RD$' + Number(num || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        function mostrarToast(texto) {
+            const t = document.getElementById('toast-msg');
+            if (!t) return;
+            t.textContent = texto;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2800);
+        }
+
+        function abrirConfirmacion(titulo, mensaje, callback) {
+            document.getElementById('confirm-titulo').textContent = titulo;
+            document.getElementById('confirm-mensaje').textContent = mensaje;
+            accionConfirmada = callback;
+            document.getElementById('modal-confirm').classList.add('open');
+        }
+
+        function cerrarModalConfirm() {
+            document.getElementById('modal-confirm').classList.remove('open');
+            accionConfirmada = null;
+        }
+
+        function ejecutarConfirmacion() {
+            if (typeof accionConfirmada === 'function') accionConfirmada();
+            cerrarModalConfirm();
+        }
+
+        function calcularProximaFechaCobro(fechaBaseStr, frecuencia) {
+            const base = fechaBaseStr ? new Date(fechaBaseStr + 'T12:00:00') : new Date();
+            if (frecuencia === 'Semanal') base.setDate(base.getDate() + 7);
+            else if (frecuencia === 'Quincenal') base.setDate(base.getDate() + 15);
+            else base.setMonth(base.getMonth() + 1);
+            return base.toISOString().split('T')[0];
+        }
+
+        function calcularDiasDiferencia(fechaObjetivoStr) {
+            const hoy = new Date();
+            hoy.setHours(0, 0, 0, 0);
+            const obj = new Date(fechaObjetivoStr + 'T00:00:00');
+            return Math.round((obj - hoy) / (1000 * 60 * 60 * 24));
+        }
+
+        function fechaEnRango(fechaISO, inicioISO, finISO) {
+            if (!fechaISO) return true;
+            if (inicioISO && fechaISO < inicioISO) return false;
+            if (finISO && fechaISO > finISO) return false;
+            return true;
+        }
+
+        // ================= MÓDULO CLIENTES =================
+        function guardarCliente(e) {
+            e.preventDefault();
+            const id = document.getElementById('cliente-id').value;
+            const nombre = document.getElementById('cliente-nombre').value.trim();
+            const cedula = document.getElementById('cliente-cedula').value.trim();
+            const direccion = document.getElementById('cliente-direccion').value.trim();
+            const interes = parseFloat(document.getElementById('cliente-interes').value) || 0;
+
+            if (id) {
+                const index = clientes.findIndex(c => c.id === id);
+                if (index !== -1) {
+                    const prevEstrellas = clientes[index].estrellas || 0;
+                    clientes[index] = { id, nombre, cedula, direccion, interes, estrellas: prevEstrellas };
+                    mostrarToast('Cliente actualizado');
+                }
+            } else {
+                clientes.push({
+                    id: 'CLI-' + Date.now(),
+                    nombre,
+                    cedula,
+                    direccion,
+                    interes,
+                    estrellas: 0
+                });
+                mostrarToast('Cliente registrado');
+            }
+
+            resetFormCliente();
+            guardarStorage();
+        }
+
+        function editarCliente(id) {
+            const c = clientes.find(x => x.id === id);
+            if (!c) return;
+            document.getElementById('cliente-id').value = c.id;
+            document.getElementById('cliente-nombre').value = c.nombre;
+            document.getElementById('cliente-cedula').value = c.cedula;
+            document.getElementById('cliente-direccion').value = c.direccion;
+            document.getElementById('cliente-interes').value = c.interes;
+            document.getElementById('cliente-form-title').textContent = 'Editar Cliente';
+            document.getElementById('btn-cancelar-cliente').style.display = 'inline-flex';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function eliminarCliente(id) {
+            const tienePrestamos = prestamos.some(p => p.clienteId === id);
+            if (tienePrestamos) {
+                mostrarToast('No se puede eliminar: el cliente tiene préstamos registrados.');
+                return;
+            }
+            abrirConfirmacion('Eliminar Cliente', '¿Seguro que deseas eliminar este cliente?', () => {
+                clientes = clientes.filter(c => c.id !== id);
+                guardarStorage();
+                mostrarToast('Cliente eliminado');
+            });
+        }
+
+        function resetFormCliente() {
+            document.getElementById('form-cliente').reset();
+            document.getElementById('cliente-id').value = '';
+            document.getElementById('cliente-interes').value = '15';
+            document.getElementById('cliente-form-title').textContent = 'Registrar Nuevo Cliente';
+            document.getElementById('btn-cancelar-cliente').style.display = 'none';
+        }
+
+        function renderEstrellasHTML(estrellas) {
+            const n = Number(estrellas) || 0;
+            if (n <= 0) return '<span style="color:var(--text-muted); font-size:0.78rem;">Sin calificar</span>';
+            return `<span class="stars-display" title="${n} de 5 estrellas">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>`;
+        }
+
+        function renderClientes() {
+            const filtro = (document.getElementById('buscar-cliente').value || '').toLowerCase();
+            const tbody = document.getElementById('clientes-table-body');
+            const filtrados = clientes.filter(c =>
+                c.nombre.toLowerCase().includes(filtro) ||
+                c.cedula.toLowerCase().includes(filtro)
+            );
+
+            if (filtrados.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No hay clientes registrados.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtrados.map(c => `
+                <tr>
+                    <td><strong>${c.nombre}</strong></td>
+                    <td>${c.cedula}</td>
+                    <td>${c.direccion}</td>
+                    <td>${c.interes}%</td>
+                    <td>${renderEstrellasHTML(c.estrellas)}</td>
+                    <td style="white-space:nowrap;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="editarCliente('${c.id}')">Editar</button>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="eliminarCliente('${c.id}')">Eliminar</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function actualizarSelectClientes() {
+            // Select en módulo Préstamos
+            const selectPrestamo = document.getElementById('prestamo-cliente');
+            if (selectPrestamo) {
+                const valorActual = selectPrestamo.value;
+                selectPrestamo.innerHTML = '<option value="">Seleccione un cliente...</option>' +
+                    clientes.map(c => `<option value="${c.id}">${c.nombre} (${c.cedula})</option>`).join('');
+                selectPrestamo.value = valorActual;
+            }
+
+            // Select plegable en Dashboard -> Rendimiento por Cliente
+            const selectDash = document.getElementById('dash-filtro-cliente');
+            if (selectDash) {
+                const valorDash = selectDash.value || 'TODOS';
+                selectDash.innerHTML = '<option value="TODOS">Todos los clientes</option>' +
+                    clientes.map(c => `<option value="${c.id}">${c.nombre} (${c.cedula})</option>`).join('');
+                if (valorDash === 'TODOS' || clientes.some(c => c.id === valorDash)) {
+                    selectDash.value = valorDash;
+                } else {
+                    selectDash.value = 'TODOS';
+                }
+            }
+        }
+
+        function cargarInteresCliente() {
+            const clienteId = document.getElementById('prestamo-cliente').value;
+            const cliente = clientes.find(c => c.id === clienteId);
+            if (cliente) {
+                document.getElementById('prestamo-interes').value = cliente.interes;
+                calcularSimulacion();
+            }
+        }
+
+        // ================= MÓDULO PRÉSTAMOS =================
+        function calcularSimulacion() {
+            const monto = parseFloat(document.getElementById('prestamo-monto').value) || 0;
+            const interesPct = parseFloat(document.getElementById('prestamo-interes').value) || 0;
+            const cuotas = parseInt(document.getElementById('prestamo-cuotas').value) || 1;
+
+            const interesTotal = monto * (interesPct / 100);
+            const totalPagar = monto + interesTotal;
+            const valorCuota = totalPagar / cuotas;
+
+            document.getElementById('sim-total').textContent = formatMoney(totalPagar);
+            document.getElementById('sim-interes').textContent = formatMoney(interesTotal);
+            document.getElementById('sim-cuota').textContent = formatMoney(valorCuota);
+        }
+
+        function crearPrestamo(e) {
+            e.preventDefault();
+            const clienteId = document.getElementById('prestamo-cliente').value;
+            const monto = parseFloat(document.getElementById('prestamo-monto').value);
+            const interesPct = parseFloat(document.getElementById('prestamo-interes').value);
+            const cuotas = parseInt(document.getElementById('prestamo-cuotas').value);
+            const frecuencia = document.getElementById('prestamo-frecuencia').value;
+            const fecha = document.getElementById('prestamo-fecha').value;
+
+            const cliente = clientes.find(c => c.id === clienteId);
+            const totalPagar = monto + (monto * (interesPct / 100));
+            const valorCuota = totalPagar / cuotas;
+            const proximoCobro = calcularProximaFechaCobro(fecha, frecuencia);
+            const prestamoId = 'PR-' + Math.floor(1000 + Math.random() * 9000);
+
+            const nuevoPrestamo = {
+                id: prestamoId,
+                clienteId,
+                monto,
+                interesPct,
+                totalPagar,
+                cuotas,
+                cuotasRestantes: cuotas,
+                frecuencia,
+                valorCuota,
+                pagado: 0,
+                interesesCobrados: 0,
+                fecha,
+                proximoCobro,
+                estado: 'Activo'
+            };
+
+            prestamos.unshift(nuevoPrestamo);
+
+            const registroTiket = {
+                tiketId: 'TIK-' + Math.floor(100000 + Math.random() * 900000),
+                tipo: 'PRESTAMO',
+                concepto: 'PRÉSTAMO EMITIDO',
+                prestamoId: nuevoPrestamo.id,
+                clienteId: cliente ? cliente.id : '',
+                clienteNombre: cliente ? cliente.nombre : 'Desconocido',
+                clienteCedula: cliente ? cliente.cedula : '-',
+                clienteDireccion: cliente ? cliente.direccion : '-',
+                fechaISO: fecha,
+                fechaHora: new Date().toLocaleString('es-DO'),
+                montoOperacion: monto,
+                interesGanado: 0,
+                capitalRecuperado: 0,
+                detalleHTML: `
+                    <div class="ticket-row"><span>Capital Entregado:</span><strong>${formatMoney(monto)}</strong></div>
+                    <div class="ticket-row"><span>Interés (${interesPct}%):</span><span>${formatMoney(totalPagar - monto)}</span></div>
+                    <div class="ticket-row"><span>Total Pactado:</span><strong>${formatMoney(totalPagar)}</strong></div>
+                    <div class="ticket-row"><span>Cuota (${frecuencia}):</span><span>${formatMoney(valorCuota)}</span></div>
+                `,
+                cuotasFaltan: `${cuotas} de ${cuotas}`,
+                saldoPendiente: totalPagar,
+                nota: 'Comprobante oficial de desembolso de préstamo.'
+            };
+
+            historial.unshift(registroTiket);
+
+            document.getElementById('form-prestamo').reset();
+            document.getElementById('prestamo-fecha').valueAsDate = new Date();
+            calcularSimulacion();
+            guardarStorage();
+            abrirTicketDesdeRegistro(registroTiket);
+        }
+
+        function renderPrestamos() {
+            const filtroEstado = document.getElementById('filtro-estado-prestamo').value;
+            const tbody = document.getElementById('prestamos-table-body');
+            const filtrados = prestamos.filter(p => filtroEstado === 'TODOS' || p.estado === filtroEstado);
+
+            if (filtrados.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:var(--text-muted);">No hay préstamos registrados.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtrados.map(p => {
+                const cliente = clientes.find(c => c.id === p.clienteId);
+                const nombreCliente = cliente ? cliente.nombre : 'Cliente Eliminado';
+                const pendiente = Math.max(0, p.totalPagar - p.pagado);
+                const cRest = p.cuotasRestantes !== undefined ? p.cuotasRestantes : Math.ceil(pendiente / (p.valorCuota || 1));
+                const badgeClass = p.estado === 'Pagado' ? 'badge-paid' : 'badge-active';
+
+                return `
+                    <tr>
+                        <td><strong>${p.id}</strong></td>
+                        <td>${nombreCliente}</td>
+                        <td>${p.fecha}</td>
+                        <td>${formatMoney(p.monto)}</td>
+                        <td>${formatMoney(p.totalPagar)} <small style="color:var(--text-muted)">(${p.interesPct}%)</small></td>
+                        <td>${cRest}/${p.cuotas} <small>(${formatMoney(p.valorCuota)})</small></td>
+                        <td style="color:var(--success); font-weight:600;">${formatMoney(p.pagado)}</td>
+                        <td style="color:var(--danger); font-weight:600;">${formatMoney(pendiente)}</td>
+                        <td><span class="badge ${badgeClass}">${p.estado}</span></td>
+                        <td style="white-space: nowrap;">
+                            ${p.estado === 'Activo' ? `
+                                <button type="button" class="btn btn-success btn-sm" onclick="abrirModalAbono('${p.id}')">Abonar</button>
+                                <button type="button" class="btn btn-interest btn-sm" onclick="abrirModalInteres('${p.id}')">Intereses</button>
+                            ` : ''}
+                            <button type="button" class="btn btn-danger btn-sm" onclick="eliminarPrestamo('${p.id}')">X</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function eliminarPrestamo(id) {
+            abrirConfirmacion('Eliminar Préstamo', '¿Deseas eliminar este registro de préstamo?', () => {
+                prestamos = prestamos.filter(p => p.id !== id);
+                guardarStorage();
+                mostrarToast('Préstamo eliminado');
+            });
+        }
+
+        // ================= ABONO INTELIGENTE (PRIMERO INTERÉS, RESTO A CAPITAL) =================
+        function abrirModalAbono(prestamoId) {
+            const p = prestamos.find(x => x.id === prestamoId);
+            if (!p) return;
+            const cliente = clientes.find(c => c.id === p.clienteId);
+            const pendiente = Math.max(0, p.totalPagar - p.pagado);
+
+            document.getElementById('abono-prestamo-id').value = p.id;
+            document.getElementById('abono-cliente-nombre').textContent = cliente ? cliente.nombre : 'Desconocido';
+            document.getElementById('abono-saldo-actual').textContent = formatMoney(pendiente);
+            document.getElementById('abono-cuota-ref').textContent = formatMoney(p.valorCuota);
+            document.getElementById('abono-tasa-ref').textContent = `${p.interesPct}%`;
+
+            const inputMonto = document.getElementById('abono-monto');
+            inputMonto.max = pendiente.toFixed(2);
+            inputMonto.value = Math.min(p.valorCuota, pendiente).toFixed(2);
+
+            actualizarDesgloseAbono();
+            document.getElementById('modal-abono').classList.add('open');
+        }
+
+        function cerrarModalAbono() {
+            document.getElementById('modal-abono').classList.remove('open');
+        }
+
+        function actualizarDesgloseAbono() {
+            const id = document.getElementById('abono-prestamo-id').value;
+            const p = prestamos.find(x => x.id === id);
+            if (!p) return;
+
+            const pendiente = Math.max(0, p.totalPagar - p.pagado);
+            const abono = Math.max(0, parseFloat(document.getElementById('abono-monto').value) || 0);
+            const interesPeriodo = +(pendiente * (p.interesPct / 100)).toFixed(2);
+            const cubiertoInteres = Math.min(abono, interesPeriodo);
+            const abonadoCapital = Math.max(0, +(abono - cubiertoInteres).toFixed(2));
+            const nuevoSaldo = Math.max(0, +(pendiente - abono).toFixed(2));
+
+            document.getElementById('desglose-interes').textContent = formatMoney(cubiertoInteres);
+            document.getElementById('desglose-capital').textContent = formatMoney(abonadoCapital);
+            document.getElementById('desglose-nuevo-saldo').textContent = formatMoney(nuevoSaldo);
+        }
+
+        function procesarAbono(e) {
+            e.preventDefault();
+            const id = document.getElementById('abono-prestamo-id').value;
+            const abono = parseFloat(document.getElementById('abono-monto').value);
+
+            const p = prestamos.find(x => x.id === id);
+            if (!p || isNaN(abono) || abono <= 0) return;
+
+            const cliente = clientes.find(c => c.id === p.clienteId);
+            const pendienteAnterior = Math.max(0, p.totalPagar - p.pagado);
+            const montoReal = Math.min(abono, pendienteAnterior);
+
+            const interesPeriodo = +(pendienteAnterior * (p.interesPct / 100)).toFixed(2);
+            const cubiertoInteres = Math.min(montoReal, interesPeriodo);
+            const abonadoCapital = Math.max(0, +(montoReal - cubiertoInteres).toFixed(2));
+
+            p.pagado = +(p.pagado + montoReal).toFixed(2);
+            p.interesGanadoAbonos = +((p.interesGanadoAbonos || 0) + cubiertoInteres).toFixed(2);
+            const nuevoSaldo = Math.max(0, +(p.totalPagar - p.pagado).toFixed(2));
+            let recienSaldado = false;
+
+            const hoyISO = new Date().toISOString().split('T')[0];
+
+            if (nuevoSaldo <= 0.01) {
+                p.pagado = p.totalPagar;
+                p.cuotasRestantes = 0;
+                p.estado = 'Pagado';
+                recienSaldado = true;
+            } else {
+                p.cuotasRestantes = Math.max(1, Math.ceil(nuevoSaldo / p.valorCuota));
+                p.proximoCobro = calcularProximaFechaCobro(hoyISO, p.frecuencia);
+            }
+
+            const registroTiket = {
+                tiketId: 'TIK-' + Math.floor(100000 + Math.random() * 900000),
+                tipo: 'ABONO',
+                concepto: 'ABONO A PRÉSTAMO',
+                prestamoId: p.id,
+                clienteId: cliente ? cliente.id : '',
+                clienteNombre: cliente ? cliente.nombre : 'Desconocido',
+                clienteCedula: cliente ? cliente.cedula : '-',
+                clienteDireccion: cliente ? cliente.direccion : '-',
+                fechaISO: hoyISO,
+                fechaHora: new Date().toLocaleString('es-DO'),
+                montoOperacion: montoReal,
+                interesGanado: cubiertoInteres,
+                capitalRecuperado: abonadoCapital,
+                detalleHTML: `
+                    <div class="ticket-row"><span>Monto Pagado:</span><strong>${formatMoney(montoReal)}</strong></div>
+                    <div class="ticket-row"><span>Cubierto de Interés (${p.interesPct}%):</span><strong>${formatMoney(cubiertoInteres)}</strong></div>
+                    <div class="ticket-row"><span>Abonado a Capital:</span><strong>${formatMoney(abonadoCapital)}</strong></div>
+                `,
+                cuotasFaltan: `${p.cuotasRestantes} de ${p.cuotas}`,
+                saldoPendiente: nuevoSaldo,
+                nota: 'Detalle de abono aplicado a intereses y capital.'
+            };
+
+            historial.unshift(registroTiket);
+
+            cerrarModalAbono();
+            guardarStorage();
+            abrirTicketDesdeRegistro(registroTiket);
+
+            if (recienSaldado && cliente) {
+                calificacionPendienteClienteId = cliente.id;
+                document.getElementById('estrellas-cliente-nombre').textContent = cliente.nombre;
+                seleccionarEstrellas(5);
+                document.getElementById('modal-estrellas').classList.add('open');
+            }
+        }
+
+        // ================= COBRO SOLO INTERESES SOBRE SALDO PENDIENTE =================
+        function abrirModalInteres(prestamoId) {
+            const p = prestamos.find(x => x.id === prestamoId);
+            if (!p) return;
+            const cliente = clientes.find(c => c.id === p.clienteId);
+            const pendiente = Math.max(0, p.totalPagar - p.pagado);
+            const tasa = cliente && cliente.interes !== undefined ? Number(cliente.interes) : Number(p.interesPct);
+            const montoInteres = +(pendiente * (tasa / 100)).toFixed(2);
+            const cRest = p.cuotasRestantes !== undefined ? p.cuotasRestantes : Math.ceil(pendiente / (p.valorCuota || 1));
+
+            document.getElementById('interes-prestamo-id').value = p.id;
+            document.getElementById('interes-cliente-nombre').textContent = cliente ? cliente.nombre : 'Desconocido';
+            document.getElementById('interes-saldo-actual').textContent = formatMoney(pendiente);
+            document.getElementById('interes-pct-label').textContent = `${tasa}% sobre saldo pendiente`;
+            document.getElementById('interes-monto-cobrar').textContent = formatMoney(montoInteres);
+            document.getElementById('interes-saldo-queda').textContent = formatMoney(pendiente);
+            document.getElementById('interes-cuotas-quedan').textContent = `${cRest} de ${p.cuotas}`;
+
+            document.getElementById('modal-interes').classList.add('open');
+        }
+
+        function cerrarModalInteres() {
+            document.getElementById('modal-interes').classList.remove('open');
+        }
+
+        function procesarCobroInteres(e) {
+            e.preventDefault();
+            const id = document.getElementById('interes-prestamo-id').value;
+            const p = prestamos.find(x => x.id === id);
+            if (!p) return;
+
+            const cliente = clientes.find(c => c.id === p.clienteId);
+            const pendiente = Math.max(0, p.totalPagar - p.pagado);
+            const tasa = cliente && cliente.interes !== undefined ? Number(cliente.interes) : Number(p.interesPct);
+            const montoInteres = +(pendiente * (tasa / 100)).toFixed(2);
+            const hoyISO = new Date().toISOString().split('T')[0];
+
+            p.interesesCobrados = +((p.interesesCobrados || 0) + montoInteres).toFixed(2);
+            p.proximoCobro = calcularProximaFechaCobro(hoyISO, p.frecuencia);
+
+            const cRest = p.cuotasRestantes !== undefined ? p.cuotasRestantes : Math.ceil(pendiente / (p.valorCuota || 1));
+
+            const registroTiket = {
+                tiketId: 'TIK-' + Math.floor(100000 + Math.random() * 900000),
+                tipo: 'INTERES',
+                concepto: 'PAGO SOLO INTERESES',
+                prestamoId: p.id,
+                clienteId: cliente ? cliente.id : '',
+                clienteNombre: cliente ? cliente.nombre : 'Desconocido',
+                clienteCedula: cliente ? cliente.cedula : '-',
+                clienteDireccion: cliente ? cliente.direccion : '-',
+                fechaISO: hoyISO,
+                fechaHora: new Date().toLocaleString('es-DO'),
+                montoOperacion: montoInteres,
+                interesGanado: montoInteres,
+                capitalRecuperado: 0,
+                detalleHTML: `
+                    <div class="ticket-row"><span>Tasa Aplicada:</span><span>${tasa}%</span></div>
+                    <div class="ticket-row"><span>Intereses Cubiertos:</span><strong>${formatMoney(montoInteres)}</strong></div>
+                    <div class="ticket-row"><span>Abono a Capital:</span><span>RD$0.00</span></div>
+                `,
+                cuotasFaltan: `${cRest} de ${p.cuotas} (Sin cambios)`,
+                saldoPendiente: pendiente,
+                nota: 'Pago exclusivo de intereses. El saldo principal y las cuotas se mantienen.'
+            };
+
+            historial.unshift(registroTiket);
+
+            cerrarModalInteres();
+            guardarStorage();
+            abrirTicketDesdeRegistro(registroTiket);
+        }
+
+        // ================= VISOR DE RECIBOS Y COMPARTIR =================
+        function abrirTicketDesdeRegistro(reg) {
+            document.getElementById('ticket-concepto').textContent = reg.concepto;
+            document.getElementById('ticket-num').textContent = reg.tiketId;
+            document.getElementById('ticket-prestamo-id').textContent = reg.prestamoId;
+            document.getElementById('ticket-fecha').textContent = reg.fechaHora;
+            document.getElementById('ticket-cliente').textContent = reg.clienteNombre;
+            document.getElementById('ticket-cedula').textContent = reg.clienteCedula;
+            document.getElementById('ticket-direccion').textContent = reg.clienteDireccion;
+            document.getElementById('ticket-detalle-movimiento').innerHTML = reg.detalleHTML;
+            document.getElementById('ticket-cuotas-faltan').textContent = reg.cuotasFaltan;
+            document.getElementById('ticket-saldo-pendiente').textContent = formatMoney(reg.saldoPendiente);
+            document.getElementById('ticket-nota').textContent = reg.nota;
+
+            document.getElementById('ticket-firma-titulo').textContent = 'Firma del Cliente';
+            document.getElementById('ticket-firma-nombre').textContent = reg.clienteNombre;
+            document.getElementById('ticket-firma-cedula').textContent = `Cédula: ${reg.clienteCedula}`;
+
+            document.getElementById('modal-ticket').classList.add('open');
+        }
+
+        function cerrarModalTicket() {
+            document.getElementById('modal-ticket').classList.remove('open');
+        }
+
+        function construirTextoRecibo() {
+            const concepto = document.getElementById('ticket-concepto').textContent.trim();
+            const numTiket = document.getElementById('ticket-num').textContent.trim();
+            const prestamoId = document.getElementById('ticket-prestamo-id').textContent.trim();
+            const fecha = document.getElementById('ticket-fecha').textContent.trim();
+            const cliente = document.getElementById('ticket-cliente').textContent.trim();
+            const cedula = document.getElementById('ticket-cedula').textContent.trim();
+            const direccion = document.getElementById('ticket-direccion').textContent.trim();
+            const cuotasFaltan = document.getElementById('ticket-cuotas-faltan').textContent.trim();
+            const saldoPendiente = document.getElementById('ticket-saldo-pendiente').textContent.trim();
+            const nota = document.getElementById('ticket-nota').textContent.trim();
+
+            const detalleEl = document.getElementById('ticket-detalle-movimiento');
+            const lineasDetalle = Array.from(detalleEl.querySelectorAll('.ticket-row')).map(row => {
+                return '• ' + row.textContent.replace(/\s+/g, ' ').trim();
+            }).join('\n');
+
+            return [
+                `*SOLUCIONES ACEVEDO*`,
+                `Servicios Financieros y Préstamos`,
+                `--------------------------------`,
+                `*${concepto}*`,
+                `Tiket: *${numTiket}*`,
+                `Préstamo: ${prestamoId}`,
+                `Fecha: ${fecha}`,
+                `--------------------------------`,
+                `*Cliente:* ${cliente}`,
+                `*Cédula:* ${cedula}`,
+                `*Dirección:* ${direccion}`,
+                `--------------------------------`,
+                lineasDetalle,
+                `--------------------------------`,
+                `*Cuotas que faltan:* ${cuotasFaltan}`,
+                `*SALDO PENDIENTE:* ${saldoPendiente}`,
+                `--------------------------------`,
+                `_${nota}_`
+            ].join('\n');
+        }
+
+        function copiarAlPortapapelesSeguro(texto) {
+            try {
+                const textarea = document.createElement('textarea');
+                textarea.value = texto;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.focus();
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+            } catch (e) {
+                console.warn(e);
+            }
+        }
+
+        function generarImagenReciboCanvas() {
+            const canvas = document.getElementById('canvas-recibo-share');
+            if (!canvas) return null;
+
+            const concepto = document.getElementById('ticket-concepto').textContent.trim();
+            const numTiket = document.getElementById('ticket-num').textContent.trim();
+            const prestamoId = document.getElementById('ticket-prestamo-id').textContent.trim();
+            const fecha = document.getElementById('ticket-fecha').textContent.trim();
+            const cliente = document.getElementById('ticket-cliente').textContent.trim();
+            const cedula = document.getElementById('ticket-cedula').textContent.trim();
+            const direccion = document.getElementById('ticket-direccion').textContent.trim();
+            const cuotasFaltan = document.getElementById('ticket-cuotas-faltan').textContent.trim();
+            const saldoPendiente = document.getElementById('ticket-saldo-pendiente').textContent.trim();
+            const nota = document.getElementById('ticket-nota').textContent.trim();
+            const firmaTitulo = document.getElementById('ticket-firma-titulo').textContent.trim();
+            const firmaNombre = document.getElementById('ticket-firma-nombre').textContent.trim();
+            const firmaCedula = document.getElementById('ticket-firma-cedula').textContent.trim();
+
+            const detalleEl = document.getElementById('ticket-detalle-movimiento');
+            const filasDetalle = Array.from(detalleEl.querySelectorAll('.ticket-row')).map(row => {
+                const spans = row.querySelectorAll('span, strong');
+                if (spans.length >= 2) {
+                    return { label: spans[0].textContent.trim(), val: spans[1].textContent.trim() };
+                }
+                return { label: row.textContent.trim(), val: '' };
+            });
+
+            const w = 540;
+            const h = 760 + (filasDetalle.length * 32);
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 4]);
+            ctx.strokeRect(16, 16, w - 32, h - 32);
+            ctx.setLineDash([]);
+
+            let y = 52;
+            const drawCenter = (txt, size, bold, yPos, color = '#000000') => {
+                ctx.fillStyle = color;
+                ctx.font = `${bold ? 'bold ' : ''}${size}px "Courier New", Courier, monospace`;
+                ctx.textAlign = 'center';
+                ctx.fillText(txt, w / 2, yPos);
+            };
+            const drawRow = (left, right, size, bold, yPos) => {
+                ctx.fillStyle = '#000000';
+                ctx.font = `${bold ? 'bold ' : ''}${size}px "Courier New", Courier, monospace`;
+                ctx.textAlign = 'left';
+                ctx.fillText(left, 36, yPos);
+                ctx.textAlign = 'right';
+                ctx.fillText(right, w - 36, yPos);
+            };
+            const drawDivider = (yPos) => {
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([5, 4]);
+                ctx.beginPath();
+                ctx.moveTo(32, yPos);
+                ctx.lineTo(w - 32, yPos);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            };
+
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(w / 2 - 34, y - 24, 68, 42);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 24px Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('D$', w / 2, y + 6);
+            y += 44;
+
+            drawCenter('SOLUCIONES ACEVEDO', 24, true, y);
+            y += 24;
+            drawCenter('Servicios Financieros y Préstamos', 15, false, y, '#334155');
+            y += 30;
+
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(w / 2 - 150, y - 20, 300, 28);
+            drawCenter(concepto, 16, true, y);
+            y += 24;
+
+            drawDivider(y);
+            y += 28;
+
+            drawRow('Tiket / Recibo:', numTiket, 16, true, y);
+            y += 26;
+            drawRow('Préstamo:', prestamoId, 16, false, y);
+            y += 26;
+            drawRow('Fecha:', fecha, 15, false, y);
+            y += 20;
+
+            drawDivider(y);
+            y += 28;
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#000000';
+            ctx.font = 'bold 16px "Courier New", Courier, monospace';
+            ctx.fillText(`Cliente: ${cliente}`, 36, y);
+            y += 26;
+            ctx.font = '16px "Courier New", Courier, monospace';
+            ctx.fillText(`Cédula: ${cedula}`, 36, y);
+            y += 26;
+            const dirCorta = direccion.length > 36 ? direccion.slice(0, 36) + '...' : direccion;
+            ctx.fillText(`Dirección: ${dirCorta}`, 36, y);
+            y += 20;
+
+            drawDivider(y);
+            y += 28;
+
+            filasDetalle.forEach(f => {
+                drawRow(f.label, f.val, 16, true, y);
+                y += 28;
+            });
+
+            drawDivider(y - 6);
+            y += 24;
+
+            drawRow('Cuotas que faltan:', cuotasFaltan, 16, true, y);
+            y += 30;
+            drawRow('SALDO PENDIENTE:', saldoPendiente, 20, true, y);
+            y += 22;
+
+            drawDivider(y);
+            y += 26;
+
+            drawCenter(nota.slice(0, 46), 14, false, y, '#1e293b');
+            y += 68;
+
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(95, y);
+            ctx.lineTo(w - 95, y);
+            ctx.stroke();
+            y += 24;
+
+            drawCenter(firmaTitulo.toUpperCase(), 15, true, y);
+            y += 22;
+            drawCenter(firmaNombre, 14, false, y, '#1e293b');
+            y += 20;
+            drawCenter(firmaCedula, 14, false, y, '#1e293b');
+
+            return canvas;
+        }
+
+        function dataURLtoFile(dataUrl, filename) {
+            const arr = dataUrl.split(',');
+            const mimeMatch = arr[0].match(/:(.*?);/);
+            const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+            const bstr = atob(arr[1]);
+            let n = bstr.length;
+            const u8arr = new Uint8Array(n);
+            while (n--) u8arr[n] = bstr.charCodeAt(n);
+            return new File([u8arr], filename, { type: mime });
+        }
+
+        function abrirModalCompartirFallback() {
+            const imgEl = document.getElementById('fallback-recibo-img');
+            if (imgEl && ultimoDataUrlRecibo) imgEl.src = ultimoDataUrlRecibo;
+            document.getElementById('modal-compartir-fallback').classList.add('open');
+        }
+
+        function cerrarModalCompartirFallback() {
+            document.getElementById('modal-compartir-fallback').classList.remove('open');
+        }
+
+        function enviarPorWhatsAppFallback() {
+            copiarAlPortapapelesSeguro(ultimoTextoRecibo);
+            window.open('https://wa.me/?text=' + encodeURIComponent(ultimoTextoRecibo), '_blank', 'noopener,noreferrer');
+        }
+
+        function enviarPorSMSFallback() {
+            copiarAlPortapapelesSeguro(ultimoTextoRecibo);
+            window.open('sms:?&body=' + encodeURIComponent(ultimoTextoRecibo), '_self');
+        }
+
+        function enviarPorCorreoFallback() {
+            copiarAlPortapapelesSeguro(ultimoTextoRecibo);
+            const asunto = encodeURIComponent('Comprobante de Pago - SOLUCIONES ACEVEDO');
+            const cuerpo = encodeURIComponent(ultimoTextoRecibo);
+            window.open(`mailto:?subject=${asunto}&body=${cuerpo}`, '_self');
+        }
+
+        function descargarImagenReciboFallback() {
+            if (!ultimoDataUrlRecibo) return;
+            const link = document.createElement('a');
+            link.href = ultimoDataUrlRecibo;
+            link.download = ultimoNombreArchivoRecibo;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            mostrarToast('Imagen del recibo guardada');
+        }
+
+        function copiarTextoReciboFallback() {
+            copiarAlPortapapelesSeguro(ultimoTextoRecibo);
+            mostrarToast('Recibo copiado al portapapeles');
+        }
+
+        function compartirRecibo() {
+            const textoRecibo = construirTextoRecibo();
+            const numTiket = document.getElementById('ticket-num').textContent.trim() || 'Recibo';
+            const nombreArchivo = `${numTiket}_Soluciones_Acevedo.png`;
+            let archivoPNG = null;
+            let dataUrl = '';
+
+            try {
+                const canvas = generarImagenReciboCanvas();
+                if (canvas) {
+                    dataUrl = canvas.toDataURL('image/png');
+                    archivoPNG = dataURLtoFile(dataUrl, nombreArchivo);
+                }
+            } catch (e) {
+                console.warn(e);
+            }
+
+            ultimoTextoRecibo = textoRecibo;
+            ultimoDataUrlRecibo = dataUrl;
+            ultimoNombreArchivoRecibo = nombreArchivo;
+
+            if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+                if (archivoPNG && typeof navigator.canShare === 'function' && navigator.canShare({ files: [archivoPNG] })) {
+                    navigator.share({
+                        files: [archivoPNG],
+                        title: 'Recibo - SOLUCIONES ACEVEDO',
+                        text: textoRecibo
+                    }).catch(err => {
+                        if (err && err.name === 'AbortError') return;
+                        navigator.share({
+                            title: 'Recibo - SOLUCIONES ACEVEDO',
+                            text: textoRecibo
+                        }).catch(err2 => {
+                            if (err2 && err2.name === 'AbortError') return;
+                            abrirModalCompartirFallback();
+                        });
+                    });
+                    return;
+                }
+
+                navigator.share({
+                    title: 'Recibo - SOLUCIONES ACEVEDO',
+                    text: textoRecibo
+                }).catch(err => {
+                    if (err && err.name === 'AbortError') return;
+                    abrirModalCompartirFallback();
+                });
+                return;
+            }
+
+            abrirModalCompartirFallback();
+        }
+
+        // ================= CALIFICACIÓN DE 5 ESTRELLAS =================
+        function seleccionarEstrellas(val) {
+            estrellasSeleccionadas = val;
+            document.querySelectorAll('#star-picker-container .star-btn').forEach(btn => {
+                const btnVal = parseInt(btn.getAttribute('data-val'));
+                btn.classList.toggle('selected', btnVal <= val);
+            });
+            const textos = {
+                1: '1 Estrella - Pago Muy Atrasado',
+                2: '2 Estrellas - Pago Regular / Lento',
+                3: '3 Estrellas - Cliente Aceptable',
+                4: '4 Estrellas - Buen Pagador',
+                5: '5 Estrellas - Excelente Cliente'
+            };
+            document.getElementById('estrellas-texto-desc').textContent = textos[val] || '';
+        }
+
+        function cerrarModalEstrellas() {
+            document.getElementById('modal-estrellas').classList.remove('open');
+            calificacionPendienteClienteId = null;
+        }
+
+        function guardarCalificacionEstrellas() {
+            if (calificacionPendienteClienteId) {
+                const c = clientes.find(x => x.id === calificacionPendienteClienteId);
+                if (c) {
+                    c.estrellas = estrellasSeleccionadas;
+                    guardarStorage();
+                    mostrarToast(`Calificado con ${estrellasSeleccionadas} estrellas`);
+                }
+            }
+            cerrarModalEstrellas();
+        }
+
+        // ================= MÓDULO HISTORIAL / TIKETS =================
+        function renderHistorial() {
+            const filtroTipo = document.getElementById('filtro-tipo-historial').value;
+            const busqueda = (document.getElementById('buscar-historial').value || '').toLowerCase();
+            const tbody = document.getElementById('historial-table-body');
+
+            const filtrados = historial.filter(h => {
+                const coincideTipo = filtroTipo === 'TODOS' || h.tipo === filtroTipo;
+                const coincideTexto = h.clienteNombre.toLowerCase().includes(busqueda) ||
+                                      h.tiketId.toLowerCase().includes(busqueda) ||
+                                      h.prestamoId.toLowerCase().includes(busqueda);
+                return coincideTipo && coincideTexto;
+            });
+
+            if (filtrados.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No hay tikets emitidos en esta categoría.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtrados.map(h => {
+                let badgeClass = 'badge-type-abono';
+                let tipoLabel = 'Abono';
+                if (h.tipo === 'INTERES') { badgeClass = 'badge-type-interes'; tipoLabel = 'Pago Interés'; }
+                else if (h.tipo === 'PRESTAMO') { badgeClass = 'badge-type-prestamo'; tipoLabel = 'Préstamo'; }
+
+                return `
+                    <tr>
+                        <td><strong>${h.tiketId}</strong></td>
+                        <td><span class="badge ${badgeClass}">${tipoLabel}</span></td>
+                        <td>${h.clienteNombre}</td>
+                        <td>${h.prestamoId}</td>
+                        <td style="font-size:0.8rem;">${h.fechaHora}</td>
+                        <td><strong>${formatMoney(h.montoOperacion)}</strong></td>
+                        <td style="font-size:0.8rem; color:var(--text-muted);">Saldo: ${formatMoney(h.saldoPendiente)}</td>
+                        <td>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="verTiketHistorial('${h.tiketId}')">Ver Tiket</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function verTiketHistorial(tiketId) {
+            const reg = historial.find(x => x.tiketId === tiketId);
+            if (reg) abrirTicketDesdeRegistro(reg);
+        }
+
+        // ================= RENDIMIENTO Y GANANCIAS POR CLIENTE (DASHBOARD) =================
+        function seleccionarClienteRendimiento(clienteId) {
+            const sel = document.getElementById('dash-filtro-cliente');
+            if (sel) {
+                sel.value = clienteId;
+                renderRendimientoClientes();
+                const panel = document.getElementById('panel-rendimiento-clientes');
+                if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function limpiarFiltroRendimiento() {
+            const sel = document.getElementById('dash-filtro-cliente');
+            const fInicio = document.getElementById('dash-filtro-inicio');
+            const fFin = document.getElementById('dash-filtro-fin');
+            if (sel) sel.value = 'TODOS';
+            if (fInicio) fInicio.value = '';
+            if (fFin) fFin.value = '';
+            renderRendimientoClientes();
+        }
+
+        function calcularMetricasClienteEnRango(clienteId, inicioISO, finISO) {
+            // Préstamos otorgados al cliente dentro del rango de fecha de inicio del préstamo
+            const prestamosClienteTodos = prestamos.filter(p => p.clienteId === clienteId);
+            const prestamosEnRango = prestamosClienteTodos.filter(p => fechaEnRango(p.fecha, inicioISO, finISO));
+
+            const capitalPrestado = prestamosEnRango.reduce((acc, p) => acc + Number(p.monto || 0), 0);
+
+            // Movimientos de cobro (Abonos + Solo Intereses) en el historial dentro del rango
+            const movsCliente = historial.filter(h =>
+                h.clienteId === clienteId &&
+                (h.tipo === 'ABONO' || h.tipo === 'INTERES') &&
+                fechaEnRango(h.fechaISO || '', inicioISO, finISO)
+            );
+
+            let totalCobrado = 0;
+            let gananciaIntereses = 0;
+
+            if (movsCliente.length > 0 || inicioISO || finISO) {
+                totalCobrado = movsCliente.reduce((acc, m) => acc + Number(m.montoOperacion || 0), 0);
+                gananciaIntereses = movsCliente.reduce((acc, m) => {
+                    if (m.interesGanado !== undefined) return acc + Number(m.interesGanado || 0);
+                    if (m.tipo === 'INTERES') return acc + Number(m.montoOperacion || 0);
+                    return acc;
+                }, 0);
+            } else {
+                // Respaldo si existen préstamos cargados sin historial detallado
+                totalCobrado = prestamosClienteTodos.reduce((acc, p) => acc + Number(p.pagado || 0) + Number(p.interesesCobrados || 0), 0);
+                gananciaIntereses = prestamosClienteTodos.reduce((acc, p) => acc + Number(p.interesesCobrados || 0) + Number(p.interesGanadoAbonos || 0), 0);
+            }
+
+            // Saldo pendiente actual del cliente (sobre préstamos activos)
+            const saldoPendiente = prestamosClienteTodos.reduce((acc, p) => {
+                if (p.estado === 'Pagado') return acc;
+                return acc + Math.max(0, Number(p.totalPagar || 0) - Number(p.pagado || 0));
+            }, 0);
+
+            return {
+                cantidadPrestamos: prestamosEnRango.length,
+                prestamosEnRango,
+                movsCliente,
+                capitalPrestado,
+                totalCobrado,
+                gananciaIntereses,
+                saldoPendiente
+            };
+        }
+
+        function renderRendimientoClientes() {
+            const clienteSel = document.getElementById('dash-filtro-cliente').value || 'TODOS';
+            const inicioISO = document.getElementById('dash-filtro-inicio').value || '';
+            const finISO = document.getElementById('dash-filtro-fin').value || '';
+
+            const thead = document.getElementById('rend-table-head');
+            const tbody = document.getElementById('rend-table-body');
+            const banner = document.getElementById('rend-cliente-banner');
+
+            if (clienteSel === 'TODOS') {
+                banner.style.display = 'none';
+                thead.innerHTML = `
+                    <tr>
+                        <th>Cliente y Calificación</th>
+                        <th>Préstamos</th>
+                        <th>Capital Prestado</th>
+                        <th>Total Cobrado</th>
+                        <th>Ganancia Intereses</th>
+                        <th>Saldo Pendiente</th>
+                        <th>Acción</th>
+                    </tr>
+                `;
+
+                let sumPrestado = 0;
+                let sumCobrado = 0;
+                let sumGanancia = 0;
+                let sumPendiente = 0;
+
+                const filas = clientes.map(c => {
+                    const m = calcularMetricasClienteEnRango(c.id, inicioISO, finISO);
+                    sumPrestado += m.capitalPrestado;
+                    sumCobrado += m.totalCobrado;
+                    sumGanancia += m.gananciaIntereses;
+                    sumPendiente += m.saldoPendiente;
+
+                    return { cliente: c, metricas: m };
+                }).filter(item => {
+                    if (!inicioISO && !finISO) return true;
+                    return item.metricas.cantidadPrestamos > 0 || item.metricas.totalCobrado > 0;
+                });
+
+                document.getElementById('rend-kpi-prestado').textContent = formatMoney(sumPrestado);
+                document.getElementById('rend-kpi-cobrado').textContent = formatMoney(sumCobrado);
+                document.getElementById('rend-kpi-ganancia').textContent = formatMoney(sumGanancia);
+                document.getElementById('rend-kpi-pendiente').textContent = formatMoney(sumPendiente);
+
+                if (filas.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No hay movimientos o préstamos en el rango de fechas seleccionado.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = filas.map(({ cliente: c, metricas: m }) => `
+                    <tr>
+                        <td>
+                            <div><strong>${c.nombre}</strong></div>
+                            <div style="font-size:0.76rem; color:var(--text-muted);">${c.cedula} • ${renderEstrellasHTML(c.estrellas)}</div>
+                        </td>
+                        <td><strong>${m.cantidadPrestamos}</strong></td>
+                        <td>${formatMoney(m.capitalPrestado)}</td>
+                        <td style="color:var(--primary); font-weight:600;">${formatMoney(m.totalCobrado)}</td>
+                        <td style="color:var(--success); font-weight:700;">${formatMoney(m.gananciaIntereses)}</td>
+                        <td style="color:var(--danger); font-weight:600;">${formatMoney(m.saldoPendiente)}</td>
+                        <td>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="seleccionarClienteRendimiento('${c.id}')">Ver Detalle</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } else {
+                // Vista detallada de un cliente específico seleccionado en la lista plegable
+                const c = clientes.find(x => x.id === clienteSel);
+                if (!c) {
+                    limpiarFiltroRendimiento();
+                    return;
+                }
+
+                const m = calcularMetricasClienteEnRango(c.id, inicioISO, finISO);
+
+                document.getElementById('rend-kpi-prestado').textContent = formatMoney(m.capitalPrestado);
+                document.getElementById('rend-kpi-cobrado').textContent = formatMoney(m.totalCobrado);
+                document.getElementById('rend-kpi-ganancia').textContent = formatMoney(m.gananciaIntereses);
+                document.getElementById('rend-kpi-pendiente').textContent = formatMoney(m.saldoPendiente);
+
+                banner.style.display = 'flex';
+                document.getElementById('rend-banner-nombre').textContent = `Cliente: ${c.nombre}`;
+                document.getElementById('rend-banner-info').textContent = `Cédula: ${c.cedula} | Dirección: ${c.direccion} | Tasa Base: ${c.interes}%`;
+                document.getElementById('rend-banner-estrellas').innerHTML = renderEstrellasHTML(c.estrellas);
+
+                thead.innerHTML = `
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Operación / ID</th>
+                        <th>Concepto</th>
+                        <th>Monto Operación</th>
+                        <th>Ganancia Interés</th>
+                        <th>Abono Capital</th>
+                        <th>Tiket</th>
+                    </tr>
+                `;
+
+                const eventos = [];
+
+                m.prestamosEnRango.forEach(p => {
+                    eventos.push({
+                        fecha: p.fecha,
+                        id: p.id,
+                        badge: '<span class="badge badge-type-prestamo">Préstamo Otorgado</span>',
+                        monto: p.monto,
+                        interes: 0,
+                        capital: 0,
+                        tiketId: null
+                    });
+                });
+
+                m.movsCliente.forEach(mov => {
+                    const esInteres = mov.tipo === 'INTERES';
+                    eventos.push({
+                        fecha: mov.fechaISO || mov.fechaHora,
+                        id: mov.prestamoId,
+                        badge: esInteres
+                            ? '<span class="badge badge-type-interes">Cobro Intereses</span>'
+                            : '<span class="badge badge-type-abono">Abono a Préstamo</span>',
+                        monto: mov.montoOperacion,
+                        interes: mov.interesGanado || (esInteres ? mov.montoOperacion : 0),
+                        capital: mov.capitalRecuperado || 0,
+                        tiketId: mov.tiketId
+                    });
+                });
+
+                if (eventos.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Este cliente no tiene préstamos ni pagos registrados en el rango de fechas seleccionado.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = eventos.map(ev => `
+                    <tr>
+                        <td>${ev.fecha}</td>
+                        <td><strong>${ev.id}</strong></td>
+                        <td>${ev.badge}</td>
+                        <td><strong>${formatMoney(ev.monto)}</strong></td>
+                        <td style="color:var(--success); font-weight:700;">${ev.interes > 0 ? '+' + formatMoney(ev.interes) : 'RD$0.00'}</td>
+                        <td>${ev.capital > 0 ? formatMoney(ev.capital) : '-'}</td>
+                        <td>
+                            ${ev.tiketId
+                                ? `<button type="button" class="btn btn-primary btn-sm" onclick="verTiketHistorial('${ev.tiketId}')">Ver Tiket</button>`
+                                : '<span style="color:var(--text-muted); font-size:0.78rem;">Desembolso</span>'}
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        // ================= DASHBOARD Y ALERTAS DE COBRO =================
+        function obtenerPrestamosParaAlerta() {
+            return prestamos
+                .filter(p => p.estado === 'Activo' && (p.totalPagar - p.pagado) > 0.01)
+                .map(p => {
+                    const prox = p.proximoCobro || calcularProximaFechaCobro(p.fecha, p.frecuencia);
+                    const dias = calcularDiasDiferencia(prox);
+                    return { prestamo: p, proximoCobro: prox, dias };
+                })
+                .sort((a, b) => a.dias - b.dias);
+        }
+
+        function renderDashboard() {
+            const capitalTotal = prestamos.reduce((acc, p) => acc + p.monto, 0);
+            const totalCobrar = prestamos.reduce((acc, p) => acc + p.totalPagar, 0);
+            const abonosRecaudados = prestamos.reduce((acc, p) => acc + p.pagado, 0);
+            const interesesExtra = prestamos.reduce((acc, p) => acc + (p.interesesCobrados || 0), 0);
+            const totalRecaudado = abonosRecaudados + interesesExtra;
+            const saldoPendiente = Math.max(0, totalCobrar - abonosRecaudados);
+            const activos = prestamos.filter(p => p.estado === 'Activo').length;
+
+            document.getElementById('kpi-capital').textContent = formatMoney(capitalTotal);
+            document.getElementById('kpi-total-cobrar').textContent = formatMoney(totalCobrar);
+            document.getElementById('kpi-recaudado').textContent = formatMoney(totalRecaudado);
+            document.getElementById('kpi-pendiente').textContent = formatMoney(saldoPendiente);
+            document.getElementById('kpi-conteo').textContent = `${clientes.length} / ${activos}`;
+
+            // Alertas de visita
+            const alertas = obtenerPrestamosParaAlerta();
+            document.getElementById('nav-alert-badge').textContent = alertas.length;
+            const listaAlertasEl = document.getElementById('lista-alertas-cobro');
+
+            if (alertas.length === 0) {
+                listaAlertasEl.innerHTML = '<div style="font-size:0.88rem; color:#78350f;">No hay clientes pendientes de cobro en este momento.</div>';
+            } else {
+                listaAlertasEl.innerHTML = alertas.map(({ prestamo: p, proximoCobro, dias }) => {
+                    const c = clientes.find(x => x.id === p.clienteId);
+                    const pendiente = Math.max(0, p.totalPagar - p.pagado);
+                    const esVencido = dias <= 0;
+                    const textoEstado = dias < 0
+                        ? `Vencido hace ${Math.abs(dias)} día(s)`
+                        : (dias === 0 ? 'Vence HOY' : `Próximo cobro en ${dias} día(s) (${proximoCobro})`);
+
+                    return `
+                        <div class="alert-item ${esVencido ? 'overdue' : ''}">
+                            <div>
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.25rem;">
+                                    <strong>${c ? c.nombre : 'Desconocido'}</strong>
+                                    <span class="badge ${esVencido ? 'badge-overdue' : 'badge-active'}">${textoEstado}</span>
+                                </div>
+                                <div style="font-size:0.82rem; color:var(--text-muted);">📍 <strong>Visitar en:</strong> ${c ? c.direccion : '-'}</div>
+                                <div style="font-size:0.82rem; color:var(--text-muted);">🪪 Cédula: ${c ? c.cedula : '-'} | Cuota: <strong>${formatMoney(p.valorCuota)}</strong></div>
+                                <div style="font-size:0.82rem; color:var(--danger); font-weight:700; margin-top:0.15rem;">Saldo Pendiente: ${formatMoney(pendiente)}</div>
+                            </div>
+                            <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                                <button type="button" class="btn btn-success btn-sm" onclick="abrirModalAbono('${p.id}')">Cobrar Cuota</button>
+                                <button type="button" class="btn btn-interest btn-sm" onclick="abrirModalInteres('${p.id}')">Cobrar Interés</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Tabla recientes
+            const tbody = document.getElementById('dashboard-table-body');
+            const recientes = prestamos.slice(0, 6);
+
+            if (recientes.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No hay préstamos registrados.</td></tr>';
+            } else {
+                tbody.innerHTML = recientes.map(p => {
+                    const cliente = clientes.find(c => c.id === p.clienteId);
+                    const pendiente = Math.max(0, p.totalPagar - p.pagado);
+                    const badgeClass = p.estado === 'Pagado' ? 'badge-paid' : 'badge-active';
+
+                    return `
+                        <tr>
+                            <td><strong>${cliente ? cliente.nombre : 'Desconocido'}</strong></td>
+                            <td>${formatMoney(p.monto)}</td>
+                            <td>${formatMoney(p.totalPagar)}</td>
+                            <td>${formatMoney(pendiente)}</td>
+                            <td><span class="badge ${badgeClass}">${p.estado}</span></td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // Actualizar panel inferior de Rendimiento y Ganancias por Cliente
+            renderRendimientoClientes();
+        }
+
+        function imprimirRutaCobro() {
+            const alertas = obtenerPrestamosParaAlerta();
+            if (alertas.length === 0) {
+                mostrarToast('No hay clientes pendientes para ruta de cobro.');
+                return;
+            }
+
+            const detalleRuta = alertas.map(({ prestamo: p }, i) => {
+                const c = clientes.find(x => x.id === p.clienteId);
+                const pendiente = Math.max(0, p.totalPagar - p.pagado);
+                return `
+                    <div style="margin-bottom:0.45rem; border-bottom:1px dotted #000; padding-bottom:0.3rem;">
+                        <div><strong>${i + 1}. ${c ? c.nombre : 'Cliente'}</strong> (${p.id})</div>
+                        <div>Dir: ${c ? c.direccion : '-'}</div>
+                        <div>Cuota: ${formatMoney(p.valorCuota)} | Pend: ${formatMoney(pendiente)}</div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('ticket-concepto').textContent = 'HOJA DE RUTA DE COBRO';
+            document.getElementById('ticket-num').textContent = 'RUTA-' + new Date().toISOString().slice(0, 10);
+            document.getElementById('ticket-prestamo-id').textContent = `${alertas.length} Cliente(s)`;
+            document.getElementById('ticket-fecha').textContent = new Date().toLocaleString('es-DO');
+            document.getElementById('ticket-cliente').textContent = 'Cobrador en Ruta';
+            document.getElementById('ticket-cedula').textContent = 'SOLUCIONES ACEVEDO';
+            document.getElementById('ticket-direccion').textContent = 'Visitas programadas';
+            document.getElementById('ticket-detalle-movimiento').innerHTML = detalleRuta;
+            document.getElementById('ticket-cuotas-faltan').textContent = `${alertas.length} pendientes`;
+            const totalRuta = alertas.reduce((acc, a) => acc + Math.max(0, a.prestamo.totalPagar - a.prestamo.pagado), 0);
+            document.getElementById('ticket-saldo-pendiente').textContent = formatMoney(totalRuta);
+            document.getElementById('ticket-nota').textContent = 'Reporte de visitas y cobros pendientes.';
+
+            document.getElementById('ticket-firma-titulo').textContent = 'Firma del Cobrador / Cliente';
+            document.getElementById('ticket-firma-nombre').textContent = 'SOLUCIONES ACEVEDO';
+            document.getElementById('ticket-firma-cedula').textContent = 'Control de Ruta';
+
+            document.getElementById('modal-ticket').classList.add('open');
+        }
+
+        // ================= DATOS DE EJEMPLO =================
+        function cargarDatosDemo(silencioso) {
+            const insertarDemo = () => {
+                const c1 = { id: 'CLI-101', nombre: 'María González', cedula: '001-0987654-3', direccion: 'Av. Independencia #45', interes: 15, estrellas: 5 };
+                const c2 = { id: 'CLI-102', nombre: 'Carlos Ramírez', cedula: '023-0112233-4', direccion: 'Calle Duarte #12', interes: 10, estrellas: 4 };
+
+                clientes.push(c1, c2);
+
+                const ayer = new Date();
+                ayer.setDate(ayer.getDate() - 2);
+                const ayerStr = ayer.toISOString().split('T')[0];
+
+                prestamos.push(
+                    { id: 'PR-4821', clienteId: 'CLI-101', monto: 15000, interesPct: 15, totalPagar: 17250, cuotas: 5, cuotasRestantes: 3, frecuencia: 'Mensual', valorCuota: 3450, pagado: 6900, interesesCobrados: 0, interesGanadoAbonos: 4320, fecha: '2026-11-01', proximoCobro: ayerStr, estado: 'Activo' },
+                    { id: 'PR-9104', clienteId: 'CLI-102', monto: 8000, interesPct: 10, totalPagar: 8800, cuotas: 4, cuotasRestantes: 0, frecuencia: 'Quincenal', valorCuota: 2200, pagado: 8800, interesesCobrados: 0, interesGanadoAbonos: 800, fecha: '2026-10-15', proximoCobro: '2026-11-15', estado: 'Pagado' }
+                );
+
+                historial.push(
+                    {
+                        tiketId: 'TIK-100201',
+                        tipo: 'ABONO',
+                        concepto: 'ABONO A PRÉSTAMO',
+                        prestamoId: 'PR-4821',
+                        clienteId: 'CLI-101',
+                        clienteNombre: 'María González',
+                        clienteCedula: '001-0987654-3',
+                        clienteDireccion: 'Av. Independencia #45',
+                        fechaISO: '2026-12-01',
+                        fechaHora: '01/12/2026, 10:30 a. m.',
+                        montoOperacion: 3450,
+                        interesGanado: 2070,
+                        capitalRecuperado: 1380,
+                        detalleHTML: `
+                            <div class="ticket-row"><span>Monto Pagado:</span><strong>RD$3,450.00</strong></div>
+                            <div class="ticket-row"><span>Cubierto de Interés (15%):</span><strong>RD$2,070.00</strong></div>
+                            <div class="ticket-row"><span>Abonado a Capital:</span><strong>RD$1,380.00</strong></div>
+                        `,
+                        cuotasFaltan: '3 de 5',
+                        saldoPendiente: 10350,
+                        nota: 'Detalle de abono aplicado a intereses y capital.'
+                    },
+                    {
+                        tiketId: 'TIK-100188',
+                        tipo: 'ABONO',
+                        concepto: 'ABONO A PRÉSTAMO',
+                        prestamoId: 'PR-4821',
+                        clienteId: 'CLI-101',
+                        clienteNombre: 'María González',
+                        clienteCedula: '001-0987654-3',
+                        clienteDireccion: 'Av. Independencia #45',
+                        fechaISO: '2026-11-15',
+                        fechaHora: '15/11/2026, 03:15 p. m.',
+                        montoOperacion: 3450,
+                        interesGanado: 2250,
+                        capitalRecuperado: 1200,
+                        detalleHTML: `
+                            <div class="ticket-row"><span>Monto Pagado:</span><strong>RD$3,450.00</strong></div>
+                            <div class="ticket-row"><span>Cubierto de Interés (15%):</span><strong>RD$2,250.00</strong></div>
+                            <div class="ticket-row"><span>Abonado a Capital:</span><strong>RD$1,200.00</strong></div>
+                        `,
+                        cuotasFaltan: '4 de 5',
+                        saldoPendiente: 13800,
+                        nota: 'Detalle de abono aplicado a intereses y capital.'
+                    },
+                    {
+                        tiketId: 'TIK-100140',
+                        tipo: 'ABONO',
+                        concepto: 'ABONO A PRÉSTAMO',
+                        prestamoId: 'PR-9104',
+                        clienteId: 'CLI-102',
+                        clienteNombre: 'Carlos Ramírez',
+                        clienteCedula: '023-0112233-4',
+                        clienteDireccion: 'Calle Duarte #12',
+                        fechaISO: '2026-11-15',
+                        fechaHora: '15/11/2026, 11:00 a. m.',
+                        montoOperacion: 8800,
+                        interesGanado: 800,
+                        capitalRecuperado: 8000,
+                        detalleHTML: `
+                            <div class="ticket-row"><span>Monto Pagado:</span><strong>RD$8,800.00</strong></div>
+                            <div class="ticket-row"><span>Cubierto de Interés (10%):</span><strong>RD$800.00</strong></div>
+                            <div class="ticket-row"><span>Abonado a Capital:</span><strong>RD$8,000.00</strong></div>
+                        `,
+                        cuotasFaltan: '0 de 4',
+                        saldoPendiente: 0,
+                        nota: 'Préstamo saldado en su totalidad.'
+                    }
+                );
+
+                guardarStorage();
+                if (!silencioso) mostrarToast('Datos de ejemplo cargados');
+            };
+
+            if (!silencioso && clientes.length > 0) {
+                abrirConfirmacion('Cargar Datos de Ejemplo', 'Esto agregará clientes y préstamos de prueba. ¿Deseas continuar?', insertarDemo);
+            } else {
+                insertarDemo();
+            }
+        }
+    </script>
+</body>
+</html>
+
+```
