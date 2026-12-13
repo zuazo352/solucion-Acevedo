@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -895,6 +894,7 @@
                 <div>
                     <div class="brand-title">SOLUCIONES</div>
                     <div class="brand-subtitle">— ACEVEDO —</div>
+                    <div id="weynube-status-pill" style="margin-top:0.35rem; font-size:0.68rem; font-weight:700; padding:0.18rem 0.5rem; border-radius:999px; background:#14532d; color:#dcfce7; border:1px solid #22c55e; display:inline-block;">🟢 WeyNube Conectado</div>
                 </div>
             </div>
 
@@ -922,7 +922,10 @@
             <section id="dashboard" class="module active">
                 <div class="header">
                     <h1>Dashboard General</h1>
-                    <button type="button" class="btn btn-primary" onclick="cargarDatosDemo(false)">Cargar Datos de Ejemplo</button>
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-success" onclick="sincronizarWeyNubeManual()">☁️ Sincronizar WeyNube</button>
+                        <button type="button" class="btn btn-primary" onclick="cargarDatosDemo(false)">Cargar Datos de Ejemplo</button>
+                    </div>
                 </div>
 
                 <div class="kpi-grid">
@@ -1526,7 +1529,148 @@
             if (btn) btn.classList.add('active');
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
+        // =====================================================================
+        // CONEXIÓN OFFLINE-FIRST WEYNUBE -> SOLUCIONES ACEVEDO (prestamos_app.json)
+        // =====================================================================
+        const WEYNUBE_URL = "https://jordan.tail73437e.ts.net";
+        const WEYNUBE_REPO = "prestamos_app";
+        const WEYNUBE_TOKEN = "WeyNube2026";
+        const WEYNUBE_ENDPOINT = `${WEYNUBE_URL}/api/db/${WEYNUBE_REPO}/estado_principal`;
+        const WEYNUBE_HEADERS = {
+            "Content-Type": "application/json",
+            "x-weynube-token": WEYNUBE_TOKEN
+        };
+        const SA_CLIENT_ID = localStorage.getItem('sa_client_id') || ('sa_' + Math.random().toString(36).substr(2, 9));
+        localStorage.setItem('sa_client_id', SA_CLIENT_ID);
+        let saLastUpdatedMs = 0;
+
+        function actualizarBadgeWeyNube(conectado) {
+            const pill = document.getElementById('weynube-status-pill');
+            if (!pill) return;
+            const pendiente = localStorage.getItem('sa_pending_sync') === '1';
+            if (conectado && navigator.onLine) {
+                pill.style.background = '#14532d';
+                pill.style.borderColor = '#22c55e';
+                pill.style.color = '#dcfce7';
+                pill.textContent = pendiente ? '🟡 Subiendo...' : '🟢 WeyNube Sincronizado';
+            } else if (navigator.onLine) {
+                pill.style.background = '#7c2d12';
+                pill.style.borderColor = '#fb923c';
+                pill.style.color = '#ffedd5';
+                pill.textContent = '🟡 Conectando WeyNube...';
+            } else {
+                pill.style.background = '#7c2d12';
+                pill.style.borderColor = '#fb923c';
+                pill.style.color = '#ffedd5';
+                pill.textContent = '🟠 Offline Local';
+            }
+        }
+
+        function fusionarListasPorId(localArr, remotoArr, keyField) {
+            const mapa = new Map();
+            (Array.isArray(remotoArr) ? remotoArr : []).forEach(item => {
+                if (item && item[keyField]) mapa.set(String(item[keyField]), item);
+            });
+            (Array.isArray(localArr) ? localArr : []).forEach(item => {
+                if (item && item[keyField]) mapa.set(String(item[keyField]), item);
+            });
+            return Array.from(mapa.values());
+        }
+
+        function guardarLocalSolamente() {
+            localStorage.setItem('sa_clientes', JSON.stringify(clientes));
+            localStorage.setItem('sa_prestamos', JSON.stringify(prestamos));
+            localStorage.setItem('sa_historial', JSON.stringify(historial));
+        }
+
+        async function subirAWeyNube(silencioso = true) {
+            if (!navigator.onLine) {
+                localStorage.setItem('sa_pending_sync', '1');
+                actualizarBadgeWeyNube(false);
+                return false;
+            }
+            try {
+                const nowMs = Date.now();
+                const payload = {
+                    sender_id: SA_CLIENT_ID,
+                    updated_at_ms: nowMs,
+                    clientes,
+                    prestamos,
+                    historial
+                };
+                const res = await fetch(WEYNUBE_ENDPOINT, {
+                    method: "PATCH",
+                    headers: WEYNUBE_HEADERS,
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                saLastUpdatedMs = nowMs;
+                localStorage.removeItem('sa_pending_sync');
+                actualizarBadgeWeyNube(true);
+                if (!silencioso) mostrarToast('☁️ Datos sincronizados con WeyNube');
+                return true;
+            } catch (err) {
+                console.warn('Error subiendo a WeyNube:', err);
+                localStorage.setItem('sa_pending_sync', '1');
+                actualizarBadgeWeyNube(false);
+                if (!silencioso) mostrarToast('⚠️ Sin conexión a WeyNube (guardado en este equipo)');
+                return false;
+            }
+        }
+
+        async function descargarDeWeyNube(forzarFusion = true) {
+            if (!navigator.onLine) {
+                actualizarBadgeWeyNube(false);
+                return null;
+            }
+            try {
+                const res = await fetch(WEYNUBE_ENDPOINT, {
+                    method: "GET",
+                    headers: { "x-weynube-token": WEYNUBE_TOKEN },
+                    cache: "no-store"
+                });
+                if (res.status === 404) {
+                    actualizarBadgeWeyNube(true);
+                    return { empty: true };
+                }
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                const data = await res.json();
+                actualizarBadgeWeyNube(true);
+
+                if (data && typeof data === 'object' && (Array.isArray(data.clientes) || Array.isArray(data.prestamos) || Array.isArray(data.historial))) {
+                    const remMs = Number(data.updated_at_ms || 0);
+                    if (!forzarFusion && data.sender_id === SA_CLIENT_ID && remMs <= saLastUpdatedMs) {
+                        return data;
+                    }
+                    saLastUpdatedMs = Math.max(saLastUpdatedMs, remMs);
+
+                    if (forzarFusion || localStorage.getItem('sa_pending_sync') === '1') {
+                        clientes = fusionarListasPorId(clientes, data.clientes, 'id');
+                        prestamos = fusionarListasPorId(prestamos, data.prestamos, 'id');
+                        historial = fusionarListasPorId(historial, data.historial, 'tiketId');
+                    } else {
+                        if (Array.isArray(data.clientes)) clientes = data.clientes;
+                        if (Array.isArray(data.prestamos)) prestamos = data.prestamos;
+                        if (Array.isArray(data.historial)) historial = data.historial;
+                    }
+                    guardarLocalSolamente();
+                    actualizarTodo();
+                }
+                return data;
+            } catch (err) {
+                console.warn('Error leyendo WeyNube:', err);
+                actualizarBadgeWeyNube(false);
+                return null;
+            }
+        }
+
+        async function sincronizarWeyNubeManual() {
+            mostrarToast('🔄 Sincronizando con WeyNube...');
+            await descargarDeWeyNube(true);
+            await subirAWeyNube(false);
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
             inyectarLogos();
             const fechaInput = document.getElementById('prestamo-fecha');
             if (fechaInput) fechaInput.valueAsDate = new Date();
@@ -1538,18 +1682,41 @@
                 });
             });
 
-            if (clientes.length === 0 && prestamos.length === 0) {
-                cargarDatosDemo(true);
-            } else {
+            // Mostrar de inmediato lo que ya exista en el dispositivo sin borrar nada
+            if (clientes.length > 0 || prestamos.length > 0 || historial.length > 0) {
                 actualizarTodo();
+            }
+
+            // Conectar con WeyNube y fusionar datos locales + nube
+            const remoto = await descargarDeWeyNube(true);
+            if (clientes.length === 0 && prestamos.length === 0 && historial.length === 0) {
+                // Solo cargar ejemplo si tanto el equipo como WeyNube están totalmente vacíos
+                if (remoto && remoto.empty) {
+                    cargarDatosDemo(true);
+                } else {
+                    actualizarTodo();
+                }
+            } else {
+                // Subir respaldo combinado a WeyNube para asegurar que prestamos_app.json tenga todo
+                await subirAWeyNube(true);
             }
         });
 
+        window.addEventListener('online', async () => {
+            await descargarDeWeyNube(true);
+            await subirAWeyNube(true);
+        });
+        window.addEventListener('offline', () => actualizarBadgeWeyNube(false));
+
+        // Revisar cambios de otros dispositivos cada 15 segundos
+        setInterval(() => {
+            if (navigator.onLine) descargarDeWeyNube(false);
+        }, 15000);
+
         function guardarStorage() {
-            localStorage.setItem('sa_clientes', JSON.stringify(clientes));
-            localStorage.setItem('sa_prestamos', JSON.stringify(prestamos));
-            localStorage.setItem('sa_historial', JSON.stringify(historial));
+            guardarLocalSolamente();
             actualizarTodo();
+            subirAWeyNube(true);
         }
 
         function actualizarTodo() {
@@ -2930,4 +3097,3 @@
 </body>
 </html>
 
-```
