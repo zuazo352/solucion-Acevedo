@@ -1113,6 +1113,33 @@
             display: block;
         }
 
+    
+        .no-interest-box {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.55rem;
+            padding: 0.6rem 0.85rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            user-select: none;
+        }
+        .no-interest-box input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            min-height: 20px;
+            accent-color: var(--primary);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .no-interest-box span {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
     </style>
 </head>
 <body>
@@ -1510,6 +1537,11 @@
                             <div><strong>Interés Generado:</strong> <span id="sim-interes" style="color: var(--interest); font-weight:700;">RD$0.00</span></div>
                             <div><strong>Valor por Cuota:</strong> <span id="sim-cuota" style="color: var(--success); font-weight:700;">RD$0.00</span></div>
                         </div>
+
+                        <label class="no-interest-box" for="prestamo-no-mostrar-interes">
+                            <input type="checkbox" id="prestamo-no-mostrar-interes">
+                            <span>No mostrar intereses</span>
+                        </label>
 
                         <button type="submit" class="btn btn-primary">Registrar Préstamo</button>
                     </form>
@@ -2138,22 +2170,25 @@
             txt(`Direccion: ${direccion}\n`);
             txt('--------------------------------\n');
 
-            if (esRuta && itemsRuta.length > 0) {
-                itemsRuta.forEach((item, idx) => {
-                    boldOn();
-                    txt(`${idx + 1}. ${item}\n`);
-                    boldOff();
-                });
-            } else {
-                filasDetalle.forEach(([k, v]) => {
-                    if (v) {
-                        txt(alinearDosColumnas58mm(k, v) + '\n');
-                    } else {
-                        txt(limpiarAcentosParaESCPOS(k) + '\n');
-                    }
-                });
+            const detalleOculto = document.getElementById('ticket-detalle-movimiento')?.style.display === 'none';
+            if (!detalleOculto) {
+                if (esRuta && itemsRuta.length > 0) {
+                    itemsRuta.forEach((item, idx) => {
+                        boldOn();
+                        txt(`${idx + 1}. ${item}\n`);
+                        boldOff();
+                    });
+                } else {
+                    filasDetalle.forEach(([k, v]) => {
+                        if (v) {
+                            txt(alinearDosColumnas58mm(k, v) + '\n');
+                        } else {
+                            txt(limpiarAcentosParaESCPOS(k) + '\n');
+                        }
+                    });
+                }
+                txt('--------------------------------\n');
             }
-            txt('--------------------------------\n');
 
             if (cuotasFaltan) txt(alinearDosColumnas58mm('Cuotas:', cuotasFaltan) + '\n');
             boldOn();
@@ -3216,10 +3251,13 @@
                 interesesCobrados: 0,
                 fecha,
                 proximoCobro,
-                estado: 'Activo'
+                estado: 'Activo',
+                ocultarInteresesRecibo: noMostrarIntereses
             };
 
             prestamos.unshift(nuevoPrestamo);
+
+            const noMostrarIntereses = !!document.getElementById('prestamo-no-mostrar-interes')?.checked;
 
             const registroTiket = {
                 tiketId: 'TIK-' + Math.floor(100000 + Math.random() * 900000),
@@ -3235,7 +3273,10 @@
                 montoOperacion: monto,
                 interesGanado: 0,
                 capitalRecuperado: 0,
-                detalleHTML: `
+                ocultarInteresesRecibo: noMostrarIntereses,
+                detalleHTML: noMostrarIntereses
+                    ? ''
+                    : `
                     <div class="ticket-row"><span>Capital Entregado:</span><strong>${formatMoney(monto)}</strong></div>
                     <div class="ticket-row"><span>Interés (${interesPct}%):</span><span>${formatMoney(totalPagar - monto)}</span></div>
                     <div class="ticket-row"><span>Total Pactado:</span><strong>${formatMoney(totalPagar)}</strong></div>
@@ -3392,7 +3433,13 @@
                 montoOperacion: montoReal,
                 interesGanado: cubiertoInteres,
                 capitalRecuperado: abonadoCapital,
-                detalleHTML: `
+                detalleHTML: p.ocultarInteresesRecibo
+                    ? `
+                    <div class="ticket-row"><span>Saldo anterior:</span><strong>${formatMoney(pendienteAnterior)}</strong></div>
+                    <div class="ticket-row"><span>Intereses o abono recibido:</span><strong>${formatMoney(montoReal)}</strong></div>
+                    <div class="ticket-row"><span>Saldo actual:</span><strong>${formatMoney(nuevoSaldo)}</strong></div>
+                `
+                    : `
                     <div class="ticket-row"><span>Monto Pagado:</span><strong>${formatMoney(montoReal)}</strong></div>
                     <div class="ticket-row"><span>Cubierto de Interés (${p.interesPct}%):</span><strong>${formatMoney(cubiertoInteres)}</strong></div>
                     <div class="ticket-row"><span>Abonado a Capital:</span><strong>${formatMoney(abonadoCapital)}</strong></div>
@@ -3472,7 +3519,13 @@
                 montoOperacion: montoInteres,
                 interesGanado: montoInteres,
                 capitalRecuperado: 0,
-                detalleHTML: `
+                detalleHTML: p.ocultarInteresesRecibo
+                    ? `
+                    <div class="ticket-row"><span>Saldo anterior:</span><strong>${formatMoney(pendiente)}</strong></div>
+                    <div class="ticket-row"><span>Intereses o abono recibido:</span><strong>${formatMoney(montoInteres)}</strong></div>
+                    <div class="ticket-row"><span>Saldo actual:</span><strong>${formatMoney(pendiente)}</strong></div>
+                `
+                    : `
                     <div class="ticket-row"><span>Tasa Aplicada:</span><span>${tasa}%</span></div>
                     <div class="ticket-row"><span>Intereses Cubiertos:</span><strong>${formatMoney(montoInteres)}</strong></div>
                     <div class="ticket-row"><span>Abono a Capital:</span><span>RD$0.00</span></div>
@@ -3498,7 +3551,13 @@
             document.getElementById('ticket-cliente').textContent = reg.clienteNombre;
             document.getElementById('ticket-cedula').textContent = reg.clienteCedula;
             document.getElementById('ticket-direccion').textContent = reg.clienteDireccion;
-            document.getElementById('ticket-detalle-movimiento').innerHTML = reg.detalleHTML;
+            const detalleEl = document.getElementById('ticket-detalle-movimiento');
+            detalleEl.innerHTML = reg.detalleHTML || '';
+            const detalleDivisor = detalleEl.previousElementSibling;
+            if (detalleDivisor && detalleDivisor.classList.contains('ticket-divider')) {
+                detalleDivisor.style.display = reg.ocultarInteresesRecibo ? 'none' : '';
+            }
+            detalleEl.style.display = reg.ocultarInteresesRecibo ? 'none' : '';
             const cuotasRow = document.getElementById('ticket-cuotas-faltan')?.closest('.ticket-row');
             if (reg.cuotasFaltan) {
                 document.getElementById('ticket-cuotas-faltan').textContent = reg.cuotasFaltan;
@@ -3551,7 +3610,7 @@
                 `*Cédula:* ${cedula}`,
                 `*Dirección:* ${direccion}`,
                 `--------------------------------`,
-                lineasDetalle,
+                ...(lineasDetalle ? [lineasDetalle] : []),
                 `--------------------------------`,
                 ...(cuotasFaltan ? [`*Cuotas que faltan:* ${cuotasFaltan}`] : []),
                 `*SALDO PENDIENTE:* ${saldoPendiente}`,
@@ -3674,8 +3733,10 @@
             const dirCorta = direccion.length > 36 ? direccion.slice(0, 36) + '...' : direccion;
             ctx.fillText(`Dirección: ${dirCorta}`, 36, y); y += 20;
 
-            drawDivider(y); y += 28;
-            filasDetalle.forEach(f => { drawRow(f.label, f.val, 16, true, y); y += 28; });
+            if (filasDetalle.length > 0) {
+                drawDivider(y); y += 28;
+                filasDetalle.forEach(f => { drawRow(f.label, f.val, 16, true, y); y += 28; });
+            }
 
             drawDivider(y - 6); y += 24;
             if (cuotasFaltan) { drawRow('Cuotas que faltan:', cuotasFaltan, 16, true, y); y += 30; }
@@ -4190,7 +4251,13 @@
             document.getElementById('ticket-cliente').textContent = 'Cobrador en Ruta';
             document.getElementById('ticket-cedula').textContent = 'SOLUCIONES ACEVEDO';
             document.getElementById('ticket-direccion').textContent = 'Visitas programadas';
-            document.getElementById('ticket-detalle-movimiento').innerHTML = detalleRuta;
+            const rutaDetalleEl = document.getElementById('ticket-detalle-movimiento');
+            rutaDetalleEl.innerHTML = detalleRuta;
+            rutaDetalleEl.style.display = '';
+            const rutaDivisor = rutaDetalleEl.previousElementSibling;
+            if (rutaDivisor && rutaDivisor.classList.contains('ticket-divider')) {
+                rutaDivisor.style.display = '';
+            }
             const rutaCuotasEl = document.getElementById('ticket-cuotas-faltan');
             if (rutaCuotasEl) {
                 rutaCuotasEl.textContent = `${alertas.length} pendientes`;
