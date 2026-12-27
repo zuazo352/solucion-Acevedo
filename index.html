@@ -3237,6 +3237,8 @@
             const proximoCobro = calcularProximaFechaCobro(fecha, frecuencia);
             const prestamoId = 'PR-' + Math.floor(1000 + Math.random() * 9000);
 
+            const noMostrarIntereses = !!document.getElementById('prestamo-no-mostrar-interes')?.checked;
+
             const nuevoPrestamo = {
                 id: prestamoId,
                 clienteId,
@@ -3256,8 +3258,6 @@
             };
 
             prestamos.unshift(nuevoPrestamo);
-
-            const noMostrarIntereses = !!document.getElementById('prestamo-no-mostrar-interes')?.checked;
 
             const registroTiket = {
                 tiketId: 'TIK-' + Math.floor(100000 + Math.random() * 900000),
