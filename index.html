@@ -159,7 +159,7 @@
             padding: 0.65rem 0.75rem;
             position: relative;
             z-index: 20;
-            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+            box-shadow: 2px 0 12px rgba(15, 23, 42, 0.15);
         }
 
         .brand-box {
@@ -237,6 +237,48 @@
 
         .btn-logout:hover {
             background: #dc2626;
+        }
+
+        /* Indicador y botón de conexión Bluetooth (Bluefy / Chrome) */
+        .bt-session-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            background: #1e293b;
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 0.55rem;
+            padding: 0.42rem 0.65rem;
+            margin-bottom: 0.55rem;
+            font-size: 0.74rem;
+        }
+
+        .bt-status-text {
+            font-weight: 700;
+            color: #fca5a5;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .bt-status-text.connected {
+            color: #86efac;
+        }
+
+        .btn-bt-connect {
+            background: #2563eb;
+            color: #ffffff;
+            border: none;
+            border-radius: 0.4rem;
+            padding: 0.3rem 0.55rem;
+            font-size: 0.71rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-bt-connect:hover {
+            background: #1d4ed8;
         }
 
         .sidebar-nav-grid {
@@ -384,7 +426,7 @@
                 margin-bottom: 0;
                 justify-content: flex-start;
             }
-            .user-session-box { margin-bottom: 0; }
+            .user-session-box, .bt-session-box { margin-bottom: 0; }
             .brand-logo-wrap { width: 34px; height: 28px; }
             .brand-title { font-size: 0.84rem; }
             .brand-subtitle { font-size: 0.62rem; }
@@ -916,12 +958,27 @@
             color: #1e293b;
         }
 
+        .ticket-bt-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.5rem;
+            padding: 0.45rem 0.65rem;
+            margin-top: 0.65rem;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: #334155;
+        }
+
         .ticket-actions-bar {
             display: grid;
-            grid-template-columns: 1fr 1.15fr 1.25fr;
+            grid-template-columns: 0.9fr 1.1fr 1.25fr;
             gap: 0.45rem;
-            margin-top: 0.8rem;
-            padding-top: 0.75rem;
+            margin-top: 0.6rem;
+            padding-top: 0.65rem;
             border-top: 1px solid var(--border);
             flex-shrink: 0;
         }
@@ -1063,6 +1120,12 @@
                     <div class="user-session-role" id="active-user-role">Rol</div>
                 </div>
                 <button type="button" class="btn-logout" onclick="cerrarSesion()">Salir</button>
+            </div>
+
+            <!-- Impresora Bluetooth Directa (Bluefy / Chrome) -->
+            <div class="bt-session-box">
+                <span class="bt-status-text" id="sidebar-bt-status">🔴 BT: Desconectado</span>
+                <button type="button" class="btn-bt-connect" id="btn-sidebar-bt" onclick="conectarImpresoraBLE()">Conectar BT</button>
             </div>
 
             <nav class="sidebar-nav-grid" aria-label="Módulos principales">
@@ -1627,10 +1690,15 @@
                 </div>
             </div>
 
+            <div class="no-print ticket-bt-bar">
+                <span id="ticket-bt-status">🔴 BT: Desconectado</span>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-ticket-bt" onclick="conectarImpresoraBLE()">Conectar BT</button>
+            </div>
+
             <div class="no-print ticket-actions-bar">
                 <button type="button" class="btn btn-secondary" onclick="cerrarModalTicket()">Cerrar</button>
                 <button type="button" class="btn btn-whatsapp" onclick="compartirRecibo()">📤 Compartir</button>
-                <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Imprimir Tiket</button>
+                <button type="button" class="btn btn-primary" onclick="imprimirTiketInteligente()">🖨️ Imprimir Tiket</button>
             </div>
         </div>
     </div>
@@ -1719,6 +1787,154 @@
         let ultimoDataUrlRecibo = '';
         let ultimoTextoRecibo = '';
         let ultimoNombreArchivoRecibo = 'Recibo_Soluciones_Acevedo.png';
+
+        // ================= MÓDULO BLUETOOTH DIRECTO (BLUEFY iOS / CHROME ANDROID) =================
+        // Compatible con JACLink JACL-P280 (PT280A_30D9) 58mm sin DLabel ni RawBT
+        const BT_SERVICE_UUIDS = [
+            '000018f0-0000-1000-8000-00805f9b34fb',
+            'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+            '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+            '0000ff00-0000-1000-8000-00805f9b34fb'
+        ];
+        let btDevice = null;
+        let btWriteChar = null;
+
+        function actualizarEstadoBT(texto, conectado) {
+            const sideEl = document.getElementById('sidebar-bt-status');
+            const sideBtn = document.getElementById('btn-sidebar-bt');
+            const tickEl = document.getElementById('ticket-bt-status');
+            const tickBtn = document.getElementById('btn-ticket-bt');
+
+            if (sideEl) {
+                sideEl.textContent = (conectado ? '🟢 ' : '🔴 ') + texto;
+                sideEl.classList.toggle('connected', !!conectado);
+            }
+            if (sideBtn) {
+                sideBtn.textContent = conectado ? 'Reconectar' : 'Conectar BT';
+            }
+            if (tickEl) {
+                tickEl.textContent = (conectado ? '🟢 ' : '🔴 ') + texto;
+                tickEl.style.color = conectado ? '#15803d' : '#b91c1c';
+            }
+            if (tickBtn) {
+                tickBtn.textContent = conectado ? 'Reconectar BT' : 'Conectar BT';
+            }
+        }
+
+        async function resolverCaracteristicaEscritura(device) {
+            const server = device.gatt.connected ? device.gatt : await device.gatt.connect();
+            const services = await server.getPrimaryServices();
+            for (const service of services) {
+                const chars = await service.getCharacteristics();
+                for (const ch of chars) {
+                    if (ch.properties.writeWithoutResponse || ch.properties.write) {
+                        return ch;
+                    }
+                }
+            }
+            return null;
+        }
+
+        async function conectarImpresoraBLE() {
+            if (!navigator.bluetooth || !navigator.bluetooth.requestDevice) {
+                mostrarToast('Abre esta página en Bluefy (iPhone) o Chrome (Android) para conectar por Bluetooth.');
+                return false;
+            }
+            try {
+                actualizarEstadoBT('Buscando...', false);
+                btDevice = await navigator.bluetooth.requestDevice({
+                    acceptAllDevices: true,
+                    optionalServices: BT_SERVICE_UUIDS
+                });
+
+                btDevice.addEventListener('gattserverdisconnected', () => {
+                    btWriteChar = null;
+                    actualizarEstadoBT('BT: Desconectado', false);
+                });
+
+                btWriteChar = await resolverCaracteristicaEscritura(btDevice);
+                if (!btWriteChar) {
+                    actualizarEstadoBT('BT: Sin escritura', false);
+                    mostrarToast('La impresora conectó, pero no expuso canal de escritura.');
+                    return false;
+                }
+
+                const nombre = btDevice.name || 'PT280A_30D9';
+                actualizarEstadoBT('BT: ' + nombre, true);
+                mostrarToast('✅ Impresora conectada: ' + nombre);
+                return true;
+            } catch (err) {
+                btWriteChar = null;
+                actualizarEstadoBT('BT: Desconectado', false);
+                if (err && err.name !== 'NotFoundError') {
+                    mostrarToast('Error BT: ' + (err.message || err));
+                }
+                return false;
+            }
+        }
+
+        function limpiarAcentosParaESCPOS(str) {
+            return String(str || '')
+                .replace(/\*/g, '')
+                .replace(/_/g, '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^\x20-\x7E\n]/g, '');
+        }
+
+        function construirBytesTicketESCPOS() {
+            const texto = limpiarAcentosParaESCPOS(construirTextoRecibo());
+            const firmaTitulo = limpiarAcentosParaESCPOS(document.getElementById('ticket-firma-titulo').textContent.trim());
+            const firmaNombre = limpiarAcentosParaESCPOS(document.getElementById('ticket-firma-nombre').textContent.trim());
+            const firmaCedula = limpiarAcentosParaESCPOS(document.getElementById('ticket-firma-cedula').textContent.trim());
+
+            const bloqueFirma = `\n\n\n______________________________\n${firmaTitulo.toUpperCase()}\n${firmaNombre}\n${firmaCedula}\n\n\n\n`;
+            const encoder = new TextEncoder();
+            const init = new Uint8Array([0x1B, 0x40]); // ESC @
+            const body = encoder.encode(texto + bloqueFirma);
+            const payload = new Uint8Array(init.length + body.length);
+            payload.set(init, 0);
+            payload.set(body, init.length);
+            return payload;
+        }
+
+        async function enviarBytesBLE(uint8Array) {
+            if (!btDevice || !btDevice.gatt.connected || !btWriteChar) {
+                const ok = await conectarImpresoraBLE();
+                if (!ok || !btWriteChar) return false;
+            }
+            const CHUNK_SIZE = 20;
+            for (let i = 0; i < uint8Array.length; i += CHUNK_SIZE) {
+                const chunk = uint8Array.slice(i, i + CHUNK_SIZE);
+                if (btWriteChar.properties.writeWithoutResponse) {
+                    await btWriteChar.writeValueWithoutResponse(chunk);
+                } else {
+                    await btWriteChar.writeValue(chunk);
+                }
+                await new Promise(r => setTimeout(r, 25));
+            }
+            return true;
+        }
+
+        async function imprimirTiketInteligente() {
+            // Si estamos en Bluefy (iOS) o ya hay conexión Bluetooth activa, imprimimos directo por BLE
+            const esBluefy = /Bluefy/i.test(navigator.userAgent);
+            if ((btDevice && btDevice.gatt.connected && btWriteChar) || (esBluefy && navigator.bluetooth)) {
+                try {
+                    const bytes = construirBytesTicketESCPOS();
+                    const ok = await enviarBytesBLE(bytes);
+                    if (ok) {
+                        mostrarToast('🖨️ Tiket enviado a la impresora Bluetooth');
+                        return;
+                    }
+                } catch (err) {
+                    mostrarToast('Error enviando por Bluetooth: ' + (err.message || err));
+                    return;
+                }
+            }
+            // En PC o cuando no se usa BLE, mantiene el diálogo normal de impresión
+            window.print();
+        }
 
         // Asegurar usuario admin por defecto si no existe ninguno
         function asegurarUsuarioAdmin() {
