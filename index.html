@@ -2391,22 +2391,24 @@
         }
 
         // =====================================================================
-        // CONEXIÓN OFFLINE-FIRST WEYNUBE -> SOLUCIONES ACEVEDO (prestamos_app.json)
+        // CONEXIÓN OFFLINE-FIRST WEYNUBE -> SOLUCIONES ACEVEDO
         // =====================================================================
         const DEFAULT_WEYNUBE_URL = "https://jordan.tail73437e.ts.net";
         const DEFAULT_WEYNUBE_REPO = "soluciones_acevedo";
         const DEFAULT_WEYNUBE_TOKEN = "WeyNube2026";
+        const COLA_OFFLINE_SA = "weynube_cola_soluciones_acevedo";
 
         function getWeyNubeConfig() {
             const url = (localStorage.getItem("sa_weynube_url") || DEFAULT_WEYNUBE_URL).trim().replace(/\/+$/, "");
             const repo = (localStorage.getItem("sa_weynube_repo") || DEFAULT_WEYNUBE_REPO).trim();
             const token = (localStorage.getItem("sa_weynube_token") || DEFAULT_WEYNUBE_TOKEN).trim();
-            const endpoint = `${url}/api/db/${repo}/estado_principal`;
+            const baseUrl = `${url}/api/db/${repo}`;
+            const endpoint = `${baseUrl}/estado_principal`;
             const headers = {
                 "Content-Type": "application/json",
                 "x-weynube-token": token
             };
-            return { url, repo, token, endpoint, headers };
+            return { url, repo, token, baseUrl, endpoint, headers };
         }
 
         function configurarWeyNubeModal() {
@@ -2485,29 +2487,82 @@
             }
         }
 
-        async function enviarPayloadWeyNube(payload) {
-            const cfg = getWeyNubeConfig();
-            let res = await fetchConTimeout(cfg.endpoint, {
-                method: "PUT",
-                headers: cfg.headers,
-                body: JSON.stringify(payload)
-            });
-            if (res.status === 404 || res.status === 405) {
-                res = await fetchConTimeout(cfg.endpoint, {
-                    method: "PATCH",
-                    headers: cfg.headers,
-                    body: JSON.stringify(payload)
-                });
+        function encolarPendienteWeyNube(clave, datos) {
+            try {
+                const cola = JSON.parse(localStorage.getItem(COLA_OFFLINE_SA) || "{}");
+                cola[clave] = datos;
+                localStorage.setItem(COLA_OFFLINE_SA, JSON.stringify(cola));
+                localStorage.setItem("sa_pending_sync", "1");
+            } catch (e) {
+                console.warn("Error guardando cola offline:", e);
             }
-            return res;
         }
 
-        async function subirAWeyNube(silencioso = true) {
+        function limpiarPendienteColaWeyNube(clave) {
+            try {
+                const cola = JSON.parse(localStorage.getItem(COLA_OFFLINE_SA) || "{}");
+                delete cola[clave];
+                localStorage.setItem(COLA_OFFLINE_SA, JSON.stringify(cola));
+                if (Object.keys(cola).length === 0) {
+                    localStorage.removeItem("sa_pending_sync");
+                }
+            } catch (e) {
+                console.warn("Error limpiando cola offline:", e);
+            }
+        }
+
+        async function guardarEnWeyNube(clave, datos) {
+            const cfg = getWeyNubeConfig();
+            localStorage.setItem(`cache_${cfg.repo}_${clave}`, JSON.stringify(datos));
+
             if (!navigator.onLine) {
-                localStorage.setItem('sa_pending_sync', '1');
+                encolarPendienteWeyNube(clave, datos);
                 actualizarBadgeWeyNube(false);
                 return false;
             }
+
+            try {
+                let res = await fetchConTimeout(`${cfg.baseUrl}/${clave}`, {
+                    method: "PATCH",
+                    headers: cfg.headers,
+                    body: JSON.stringify(datos)
+                });
+                if (res.status === 404 || res.status === 405) {
+                    res = await fetchConTimeout(`${cfg.baseUrl}/${clave}`, {
+                        method: "PUT",
+                        headers: cfg.headers,
+                        body: JSON.stringify(datos)
+                    });
+                }
+                if (res.status === 401 || res.status === 403) {
+                    actualizarBadgeWeyNube(false, "Token inválido");
+                    return { authError: true };
+                }
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                limpiarPendienteColaWeyNube(clave);
+                actualizarBadgeWeyNube(true);
+                return true;
+            } catch (e) {
+                encolarPendienteWeyNube(clave, datos);
+                actualizarBadgeWeyNube(false, "Error subir");
+                return false;
+            }
+        }
+
+        async function drenarColaWeyNube() {
+            if (!navigator.onLine) return;
+            let cola = {};
+            try {
+                cola = JSON.parse(localStorage.getItem(COLA_OFFLINE_SA) || "{}");
+            } catch (_) {
+                cola = {};
+            }
+            for (const [clave, datos] of Object.entries(cola)) {
+                await guardarEnWeyNube(clave, datos);
+            }
+        }
+
+        async function subirAWeyNube(silencioso = true) {
             if (saSyncInFlight) {
                 localStorage.setItem('sa_pending_sync', '1');
                 return false;
@@ -2523,28 +2578,18 @@
                     historial,
                     usuarios
                 };
-                const res = await enviarPayloadWeyNube(payload);
-                if (res.status === 401 || res.status === 403) {
-                    actualizarBadgeWeyNube(false, 'Token inválido');
+                const resultado = await guardarEnWeyNube("estado_principal", payload);
+                if (resultado && resultado.authError) {
                     if (!silencioso) mostrarToast('⚠️ Token inválido en WeyNube. Usa ⚙️ Token / Nube.');
                     return false;
                 }
-                if (res.status === 401 || res.status === 403) {
-                    actualizarBadgeWeyNube(false, 'Token inválido');
-                    return { authError: true };
+                if (resultado === true) {
+                    saLastUpdatedMs = nowMs;
+                    localStorage.setItem('sa_last_updated_ms', String(saLastUpdatedMs));
+                    if (!silencioso) mostrarToast('☁️ Datos sincronizados con WeyNube');
+                    return true;
                 }
-                if (!res.ok) throw new Error("HTTP " + res.status);
-                saLastUpdatedMs = nowMs;
-                localStorage.setItem('sa_last_updated_ms', String(saLastUpdatedMs));
-                localStorage.removeItem('sa_pending_sync');
-                actualizarBadgeWeyNube(true);
-                if (!silencioso) mostrarToast('☁️ Datos sincronizados con WeyNube');
-                return true;
-            } catch (err) {
-                console.warn('Error subiendo a WeyNube:', err);
-                localStorage.setItem('sa_pending_sync', '1');
-                actualizarBadgeWeyNube(false, 'Error subir (' + (err.message || 'red') + ')');
-                if (!silencioso) mostrarToast('⚠️ No se pudo subir a WeyNube: ' + (err.message || 'sin conexión'));
+                if (!silencioso) mostrarToast('⚠️ Guardado en cola offline (se subirá al reconectar)');
                 return false;
             } finally {
                 saSyncInFlight = false;
@@ -2647,6 +2692,7 @@
         });
 
         window.addEventListener('online', async () => {
+            await drenarColaWeyNube();
             await descargarDeWeyNube(true);
             await subirAWeyNube(true);
         });
