@@ -2322,6 +2322,7 @@
             aplicarEstadoSesion();
             actualizarTodo();
             mostrarToast(`Bienvenido, ${sesionActiva.nombre}`);
+            descargarDeWeyNube(true).then(() => subirAWeyNube(true));
         }
 
         function crearCuentaDesdeAuth(e) {
@@ -2547,13 +2548,36 @@
             });
         }
 
-        function fusionarListasPorId(localArr, remotoArr, keyField) {
+        function obtenerTimestampItem(item) {
+            if (!item || typeof item !== 'object') return 0;
+            const cand = item.updated_at_ms || item.updatedAtMs || item.fechaISO || item.creado || '';
+            if (typeof cand === 'number') return cand;
+            const parsed = Date.parse(cand);
+            return Number.isNaN(parsed) ? 0 : parsed;
+        }
+
+        function fusionarListasPorId(localArr, remotoArr, keyField, preferRemote = false) {
             const mapa = new Map();
             (Array.isArray(remotoArr) ? remotoArr : []).forEach(item => {
                 if (item && item[keyField]) mapa.set(String(item[keyField]), item);
             });
             (Array.isArray(localArr) ? localArr : []).forEach(item => {
-                if (item && item[keyField]) mapa.set(String(item[keyField]), item);
+                if (!item || !item[keyField]) return;
+                const k = String(item[keyField]);
+                const remotoItem = mapa.get(k);
+                if (!remotoItem) {
+                    mapa.set(k, item);
+                    return;
+                }
+                const tLocal = obtenerTimestampItem(item);
+                const tRemoto = obtenerTimestampItem(remotoItem);
+                if (preferRemote && tRemoto >= tLocal) {
+                    mapa.set(k, { ...item, ...remotoItem });
+                } else if (!preferRemote && tLocal > tRemoto) {
+                    mapa.set(k, { ...remotoItem, ...item });
+                } else {
+                    mapa.set(k, preferRemote ? { ...item, ...remotoItem } : { ...remotoItem, ...item });
+                }
             });
             return Array.from(mapa.values());
         }
@@ -2708,26 +2732,32 @@
                 if (data && typeof data === 'object') {
                     const remMs = Number(data.updated_at_ms || 0);
                     const hayPendiente = localStorage.getItem('sa_pending_sync') === '1';
+                    const esOtroDispositivo = data.sender_id && data.sender_id !== SA_CLIENT_ID;
+                    const nubeEsMasReciente = remMs > saLastUpdatedMs || (esOtroDispositivo && remMs >= saLastUpdatedMs);
 
-                    // Si hay cambios locales pendientes, nunca sobrescribirlos con la nube vieja
-                    if (!forzarFusion && hayPendiente) {
+                    if (!forzarFusion && hayPendiente && !nubeEsMasReciente) {
                         await subirAWeyNube(true);
                         return data;
                     }
                     if (!forzarFusion && data.sender_id === SA_CLIENT_ID && remMs <= saLastUpdatedMs) {
                         return data;
                     }
-                    if (!forzarFusion && remMs < saLastUpdatedMs) {
+                    if (!forzarFusion && !nubeEsMasReciente) {
                         return data;
                     }
+
+                    const preferRemote = !!nubeEsMasReciente || (forzarFusion && !hayPendiente && remMs >= saLastUpdatedMs);
                     saLastUpdatedMs = Math.max(saLastUpdatedMs, remMs);
                     localStorage.setItem('sa_last_updated_ms', String(saLastUpdatedMs));
 
-                    // Siempre fusionar por ID para no perder usuarios o clientes recién creados
-                    if (Array.isArray(data.clientes)) clientes = fusionarListasPorId(clientes, data.clientes, 'id');
-                    if (Array.isArray(data.prestamos)) prestamos = fusionarListasPorId(prestamos, data.prestamos, 'id');
-                    if (Array.isArray(data.historial)) historial = fusionarListasPorId(historial, data.historial, 'tiketId');
-                    if (Array.isArray(data.usuarios)) usuarios = fusionarListasPorId(usuarios, data.usuarios, 'id');
+                    if (Array.isArray(data.clientes)) clientes = fusionarListasPorId(clientes, data.clientes, 'id', preferRemote);
+                    if (Array.isArray(data.prestamos)) prestamos = fusionarListasPorId(prestamos, data.prestamos, 'id', preferRemote);
+                    if (Array.isArray(data.historial)) historial = fusionarListasPorId(historial, data.historial, 'tiketId', preferRemote);
+                    if (Array.isArray(data.usuarios)) usuarios = fusionarListasPorId(usuarios, data.usuarios, 'id', preferRemote);
+
+                    if (preferRemote && localStorage.getItem('sa_pending_sync') !== '1') {
+                        localStorage.removeItem('weynube_cola_soluciones_acevedo');
+                    }
 
                     asegurarUsuarioAdmin();
                     guardarLocalSolamente();
@@ -2785,7 +2815,17 @@
             if (navigator.onLine) descargarDeWeyNube(false);
         }, 8000);
 
+        function marcarTimestampsEnEstado() {
+            const nowIso = new Date().toISOString();
+            const nowMs = Date.now();
+            clientes = clientes.map(c => ({ ...c, updated_at_ms: c.updated_at_ms || nowMs, updatedAt: nowIso }));
+            prestamos = prestamos.map(p => ({ ...p, updated_at_ms: p.updated_at_ms || nowMs, updatedAt: nowIso }));
+            historial = historial.map(h => ({ ...h, updated_at_ms: h.updated_at_ms || nowMs, updatedAt: nowIso }));
+            usuarios = usuarios.map(u => ({ ...u, updated_at_ms: u.updated_at_ms || nowMs, updatedAt: nowIso }));
+        }
+
         function guardarStorage() {
+            marcarTimestampsEnEstado();
             guardarLocalSolamente();
             actualizarTodo();
             subirAWeyNube(true);
