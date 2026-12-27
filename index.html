@@ -1882,6 +1882,168 @@
                 .replace(/[^\x20-\x7E\n]/g, '');
         }
 
+        async function renderizarTicketCanvas58mm() {
+            const ancho = 384;
+            const concepto = (document.getElementById('ticket-concepto')?.textContent || '').trim();
+            const numTiket = (document.getElementById('ticket-num')?.textContent || '').trim();
+            const prestamoId = (document.getElementById('ticket-prestamo-id')?.textContent || '').trim();
+            const fecha = (document.getElementById('ticket-fecha')?.textContent || '').trim();
+            const cliente = (document.getElementById('ticket-cliente')?.textContent || '').trim();
+            const cedula = (document.getElementById('ticket-cedula')?.textContent || '').trim();
+            const direccion = (document.getElementById('ticket-direccion')?.textContent || '').trim();
+            const cuotasFaltan = (document.getElementById('ticket-cuotas-faltan')?.textContent || '').trim();
+            const saldoPendiente = (document.getElementById('ticket-saldo-pendiente')?.textContent || '').trim();
+            const nota = (document.getElementById('ticket-nota')?.textContent || '').trim();
+            const firmaTitulo = (document.getElementById('ticket-firma-titulo')?.textContent || 'Firma del Cliente').trim();
+            const firmaNombre = (document.getElementById('ticket-firma-nombre')?.textContent || '').trim();
+            const firmaCedula = (document.getElementById('ticket-firma-cedula')?.textContent || '').trim();
+
+            const filasDetalle = Array.from(document.querySelectorAll('#ticket-detalle-movimiento .ticket-row')).map(row => {
+                const nodos = row.querySelectorAll('span, strong');
+                if (nodos.length >= 2) return [nodos[0].textContent.trim(), nodos[1].textContent.trim()];
+                return [row.textContent.trim(), ''];
+            });
+
+            const canvas = document.createElement('canvas');
+            canvas.width = ancho;
+            canvas.height = 980 + (filasDetalle.length * 36);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const svgBlob = new Blob([LOGO_SVG], { type: 'image/svg+xml;charset=utf-8' });
+            const svgUrl = URL.createObjectURL(svgBlob);
+            let y = 12;
+
+            try {
+                const img = await new Promise((resolve, reject) => {
+                    const el = new Image();
+                    el.onload = () => resolve(el);
+                    el.onerror = reject;
+                    el.src = svgUrl;
+                });
+                ctx.filter = 'grayscale(100%) contrast(180%)';
+                ctx.drawImage(img, (ancho - 108) / 2, y, 108, 86);
+                ctx.filter = 'none';
+                y += 96;
+            } catch (_) {
+                y += 16;
+            } finally {
+                URL.revokeObjectURL(svgUrl);
+            }
+
+            const centrar = (txt, size, bold, gap = 24) => {
+                ctx.fillStyle = '#000000';
+                ctx.font = `${bold ? 'bold ' : ''}${size}px "Courier New", monospace`;
+                ctx.textAlign = 'center';
+                ctx.fillText(txt, ancho / 2, y);
+                y += gap;
+            };
+
+            const fila = (izq, der, size = 18, bold = false, gap = 26) => {
+                ctx.fillStyle = '#000000';
+                ctx.font = `${bold ? 'bold ' : ''}${size}px "Courier New", monospace`;
+                ctx.textAlign = 'left';
+                ctx.fillText(izq, 8, y);
+                if (der) {
+                    ctx.textAlign = 'right';
+                    ctx.fillText(der, ancho - 8, y);
+                }
+                y += gap;
+            };
+
+            const envolver = (txt, maxChars, size = 17, bold = false) => {
+                const palabras = String(txt || '').split(/\s+/);
+                let linea = '';
+                for (const p of palabras) {
+                    const prueba = linea ? `${linea} ${p}` : p;
+                    if (prueba.length > maxChars) {
+                        fila(linea, '', size, bold, 24);
+                        linea = p;
+                    } else {
+                        linea = prueba;
+                    }
+                }
+                if (linea) fila(linea, '', size, bold, 24);
+            };
+
+            const linea = () => {
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 4]);
+                ctx.beginPath();
+                ctx.moveTo(8, y);
+                ctx.lineTo(ancho - 8, y);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                y += 22;
+            };
+
+            centrar('SOLUCIONES ACEVEDO', 24, true, 24);
+            centrar('Servicios Financieros y Préstamos', 15, false, 30);
+
+            ctx.strokeRect(36, y - 20, ancho - 72, 30);
+            centrar(concepto, 16, true, 32);
+            linea();
+
+            fila('Tiket / Recibo:', numTiket, 18, true);
+            fila('Préstamo:', prestamoId, 18, false);
+            fila('Fecha:', fecha, 16, false);
+            linea();
+
+            envolver(`Cliente: ${cliente}`, 32, 18, true);
+            envolver(`Cédula: ${cedula}`, 32, 17, false);
+            envolver(`Dirección: ${direccion}`, 32, 17, false);
+            linea();
+
+            filasDetalle.forEach(([k, v]) => fila(k, v, 18, true, 28));
+            linea();
+
+            fila('Cuotas que faltan:', cuotasFaltan, 17, true, 28);
+            fila('SALDO PENDIENTE:', saldoPendiente, 20, true, 30);
+            linea();
+
+            envolver(nota, 34, 16, false);
+            y += 42;
+
+            ctx.beginPath();
+            ctx.moveTo(52, y);
+            ctx.lineTo(ancho - 52, y);
+            ctx.stroke();
+            y += 24;
+
+            centrar(firmaTitulo.toUpperCase(), 16, true, 22);
+            centrar(firmaNombre, 16, false, 20);
+            centrar(firmaCedula, 15, false, 48);
+
+            const altoReal = Math.min(canvas.height, y);
+            const bytesPorFila = Math.ceil(ancho / 8);
+            const imgData = ctx.getImageData(0, 0, ancho, altoReal).data;
+            const out = [
+                0x1B, 0x40, // ESC @
+                0x1D, 0x76, 0x30, 0x00, // GS v 0 (raster normal)
+                bytesPorFila & 0xFF, (bytesPorFila >> 8) & 0xFF,
+                altoReal & 0xFF, (altoReal >> 8) & 0xFF
+            ];
+
+            for (let py = 0; py < altoReal; py++) {
+                for (let bx = 0; bx < bytesPorFila; bx++) {
+                    let byteVal = 0;
+                    for (let bit = 0; bit < 8; bit++) {
+                        const px = bx * 8 + bit;
+                        if (px < ancho) {
+                            const idx = (py * ancho + px) * 4;
+                            const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
+                            if (lum < 175) byteVal |= (0x80 >> bit);
+                        }
+                    }
+                    out.push(byteVal);
+                }
+            }
+            out.push(0x1B, 0x64, 0x04); // Avance final de 4 líneas
+            return new Uint8Array(out);
+        }
+
         function construirBytesTicketESCPOS() {
             const texto = limpiarAcentosParaESCPOS(construirTextoRecibo());
             const firmaTitulo = limpiarAcentosParaESCPOS(document.getElementById('ticket-firma-titulo').textContent.trim());
@@ -1917,22 +2079,23 @@
         }
 
         async function imprimirTiketInteligente() {
-            // Si estamos en Bluefy (iOS) o ya hay conexión Bluetooth activa, imprimimos directo por BLE
             const esBluefy = /Bluefy/i.test(navigator.userAgent);
             if ((btDevice && btDevice.gatt.connected && btWriteChar) || (esBluefy && navigator.bluetooth)) {
                 try {
-                    const bytes = construirBytesTicketESCPOS();
-                    const ok = await enviarBytesBLE(bytes);
+                    const rasterBytes = await renderizarTicketCanvas58mm();
+                    const ok = await enviarBytesBLE(rasterBytes);
                     if (ok) {
-                        mostrarToast('🖨️ Tiket enviado a la impresora Bluetooth');
+                        mostrarToast('🖨️ Tiket con logo enviado por Bluetooth');
                         return;
                     }
-                } catch (err) {
-                    mostrarToast('Error enviando por Bluetooth: ' + (err.message || err));
-                    return;
+                } catch (_) {
+                    const fallbackBytes = construirBytesTicketESCPOS();
+                    if (await enviarBytesBLE(fallbackBytes)) {
+                        mostrarToast('🖨️ Tiket enviado por Bluetooth (modo texto)');
+                        return;
+                    }
                 }
             }
-            // En PC o cuando no se usa BLE, mantiene el diálogo normal de impresión
             window.print();
         }
 
