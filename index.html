@@ -1882,39 +1882,19 @@
                 .replace(/[^\x20-\x7E\n]/g, '');
         }
 
-        async function renderizarTicketCanvas58mm() {
+        // ================= IMPRESIÓN HÍBRIDA RÁPIDA (LOGO + TEXTO ESC/POS GRANDE) =================
+        async function renderizarLogoCanvas58mm() {
             const ancho = 384;
-            const concepto = (document.getElementById('ticket-concepto')?.textContent || '').trim();
-            const numTiket = (document.getElementById('ticket-num')?.textContent || '').trim();
-            const prestamoId = (document.getElementById('ticket-prestamo-id')?.textContent || '').trim();
-            const fecha = (document.getElementById('ticket-fecha')?.textContent || '').trim();
-            const cliente = (document.getElementById('ticket-cliente')?.textContent || '').trim();
-            const cedula = (document.getElementById('ticket-cedula')?.textContent || '').trim();
-            const direccion = (document.getElementById('ticket-direccion')?.textContent || '').trim();
-            const cuotasFaltan = (document.getElementById('ticket-cuotas-faltan')?.textContent || '').trim();
-            const saldoPendiente = (document.getElementById('ticket-saldo-pendiente')?.textContent || '').trim();
-            const nota = (document.getElementById('ticket-nota')?.textContent || '').trim();
-            const firmaTitulo = (document.getElementById('ticket-firma-titulo')?.textContent || 'Firma del Cliente').trim();
-            const firmaNombre = (document.getElementById('ticket-firma-nombre')?.textContent || '').trim();
-            const firmaCedula = (document.getElementById('ticket-firma-cedula')?.textContent || '').trim();
-
-            const filasDetalle = Array.from(document.querySelectorAll('#ticket-detalle-movimiento .ticket-row')).map(row => {
-                const nodos = row.querySelectorAll('span, strong');
-                if (nodos.length >= 2) return [nodos[0].textContent.trim(), nodos[1].textContent.trim()];
-                return [row.textContent.trim(), ''];
-            });
-
+            const alto = 96;
             const canvas = document.createElement('canvas');
             canvas.width = ancho;
-            canvas.height = 980 + (filasDetalle.length * 36);
+            canvas.height = alto;
             const ctx = canvas.getContext('2d');
             ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillRect(0, 0, ancho, alto);
 
             const svgBlob = new Blob([LOGO_SVG], { type: 'image/svg+xml;charset=utf-8' });
             const svgUrl = URL.createObjectURL(svgBlob);
-            let y = 12;
-
             try {
                 const img = await new Promise((resolve, reject) => {
                     const el = new Image();
@@ -1922,158 +1902,176 @@
                     el.onerror = reject;
                     el.src = svgUrl;
                 });
-                ctx.filter = 'grayscale(100%) contrast(180%)';
-                ctx.drawImage(img, (ancho - 108) / 2, y, 108, 86);
+                ctx.filter = 'grayscale(100%) contrast(190%)';
+                ctx.drawImage(img, (ancho - 112) / 2, 4, 112, 88);
                 ctx.filter = 'none';
-                y += 96;
             } catch (_) {
-                y += 16;
+                ctx.fillStyle = '#000000';
+                ctx.font = 'bold 28px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('SOLUCIONES ACEVEDO', ancho / 2, 56);
             } finally {
                 URL.revokeObjectURL(svgUrl);
             }
 
-            const centrar = (txt, size, bold, gap = 24) => {
-                ctx.fillStyle = '#000000';
-                ctx.font = `${bold ? 'bold ' : ''}${size}px "Courier New", monospace`;
-                ctx.textAlign = 'center';
-                ctx.fillText(txt, ancho / 2, y);
-                y += gap;
-            };
-
-            const fila = (izq, der, size = 18, bold = false, gap = 26) => {
-                ctx.fillStyle = '#000000';
-                ctx.font = `${bold ? 'bold ' : ''}${size}px "Courier New", monospace`;
-                ctx.textAlign = 'left';
-                ctx.fillText(izq, 8, y);
-                if (der) {
-                    ctx.textAlign = 'right';
-                    ctx.fillText(der, ancho - 8, y);
-                }
-                y += gap;
-            };
-
-            const envolver = (txt, maxChars, size = 17, bold = false) => {
-                const palabras = String(txt || '').split(/\s+/);
-                let linea = '';
-                for (const p of palabras) {
-                    const prueba = linea ? `${linea} ${p}` : p;
-                    if (prueba.length > maxChars) {
-                        fila(linea, '', size, bold, 24);
-                        linea = p;
-                    } else {
-                        linea = prueba;
-                    }
-                }
-                if (linea) fila(linea, '', size, bold, 24);
-            };
-
-            const linea = () => {
-                ctx.strokeStyle = '#000000';
-                ctx.lineWidth = 2;
-                ctx.setLineDash([6, 4]);
-                ctx.beginPath();
-                ctx.moveTo(8, y);
-                ctx.lineTo(ancho - 8, y);
-                ctx.stroke();
-                ctx.setLineDash([]);
-                y += 22;
-            };
-
-            centrar('SOLUCIONES ACEVEDO', 24, true, 24);
-            centrar('Servicios Financieros y Préstamos', 15, false, 30);
-
-            ctx.strokeRect(36, y - 20, ancho - 72, 30);
-            centrar(concepto, 16, true, 32);
-            linea();
-
-            fila('Tiket / Recibo:', numTiket, 18, true);
-            fila('Préstamo:', prestamoId, 18, false);
-            fila('Fecha:', fecha, 16, false);
-            linea();
-
-            envolver(`Cliente: ${cliente}`, 32, 18, true);
-            envolver(`Cédula: ${cedula}`, 32, 17, false);
-            envolver(`Dirección: ${direccion}`, 32, 17, false);
-            linea();
-
-            filasDetalle.forEach(([k, v]) => fila(k, v, 18, true, 28));
-            linea();
-
-            fila('Cuotas que faltan:', cuotasFaltan, 17, true, 28);
-            fila('SALDO PENDIENTE:', saldoPendiente, 20, true, 30);
-            linea();
-
-            envolver(nota, 34, 16, false);
-            y += 42;
-
-            ctx.beginPath();
-            ctx.moveTo(52, y);
-            ctx.lineTo(ancho - 52, y);
-            ctx.stroke();
-            y += 24;
-
-            centrar(firmaTitulo.toUpperCase(), 16, true, 22);
-            centrar(firmaNombre, 16, false, 20);
-            centrar(firmaCedula, 15, false, 48);
-
-            const altoReal = Math.min(canvas.height, y);
             const bytesPorFila = Math.ceil(ancho / 8);
-            const imgData = ctx.getImageData(0, 0, ancho, altoReal).data;
+            const imgData = ctx.getImageData(0, 0, ancho, alto).data;
             const out = [
-                0x1B, 0x40, // ESC @
-                0x1D, 0x76, 0x30, 0x00, // GS v 0 (raster normal)
+                0x1B, 0x40,             // ESC @ (inicializar)
+                0x1D, 0x76, 0x30, 0x00, // GS v 0 (solo el logo pequeño)
                 bytesPorFila & 0xFF, (bytesPorFila >> 8) & 0xFF,
-                altoReal & 0xFF, (altoReal >> 8) & 0xFF
+                alto & 0xFF, (alto >> 8) & 0xFF
             ];
 
-            for (let py = 0; py < altoReal; py++) {
+            for (let py = 0; py < alto; py++) {
                 for (let bx = 0; bx < bytesPorFila; bx++) {
                     let byteVal = 0;
                     for (let bit = 0; bit < 8; bit++) {
                         const px = bx * 8 + bit;
-                        if (px < ancho) {
-                            const idx = (py * ancho + px) * 4;
-                            const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
-                            if (lum < 175) byteVal |= (0x80 >> bit);
-                        }
+                        const idx = (py * ancho + px) * 4;
+                        const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
+                        if (lum < 170) byteVal |= (0x80 >> bit);
                     }
                     out.push(byteVal);
                 }
             }
-            out.push(0x1B, 0x64, 0x04); // Avance final de 4 líneas
+            out.push(0x1B, 0x4A, 0x10); // Pequeño avance tras el logo
             return new Uint8Array(out);
         }
 
-        function construirBytesTicketESCPOS() {
-            const texto = limpiarAcentosParaESCPOS(construirTextoRecibo());
-            const firmaTitulo = limpiarAcentosParaESCPOS(document.getElementById('ticket-firma-titulo').textContent.trim());
-            const firmaNombre = limpiarAcentosParaESCPOS(document.getElementById('ticket-firma-nombre').textContent.trim());
-            const firmaCedula = limpiarAcentosParaESCPOS(document.getElementById('ticket-firma-cedula').textContent.trim());
-
-            const bloqueFirma = `\n\n\n______________________________\n${firmaTitulo.toUpperCase()}\n${firmaNombre}\n${firmaCedula}\n\n\n\n`;
-            const encoder = new TextEncoder();
-            const init = new Uint8Array([0x1B, 0x40]); // ESC @
-            const body = encoder.encode(texto + bloqueFirma);
-            const payload = new Uint8Array(init.length + body.length);
-            payload.set(init, 0);
-            payload.set(body, init.length);
-            return payload;
+        function alinearDosColumnas58mm(izq, der, anchoCols = 32) {
+            const a = limpiarAcentosParaESCPOS(izq);
+            const b = limpiarAcentosParaESCPOS(der);
+            if (!b) return a;
+            const espacios = Math.max(1, anchoCols - a.length - b.length);
+            return a + ' '.repeat(espacios) + b;
         }
 
-        async function enviarBytesBLE(uint8Array) {
+        function construirBytesTicketRapidoGrande() {
+            const concepto = limpiarAcentosParaESCPOS(document.getElementById('ticket-concepto')?.textContent || '').trim();
+            const numTiket = limpiarAcentosParaESCPOS(document.getElementById('ticket-num')?.textContent || '').trim();
+            const prestamoId = limpiarAcentosParaESCPOS(document.getElementById('ticket-prestamo-id')?.textContent || '').trim();
+            const fecha = limpiarAcentosParaESCPOS(document.getElementById('ticket-fecha')?.textContent || '').trim();
+            const cliente = limpiarAcentosParaESCPOS(document.getElementById('ticket-cliente')?.textContent || '').trim();
+            const cedula = limpiarAcentosParaESCPOS(document.getElementById('ticket-cedula')?.textContent || '').trim();
+            const direccion = limpiarAcentosParaESCPOS(document.getElementById('ticket-direccion')?.textContent || '').trim();
+            const cuotasFaltan = limpiarAcentosParaESCPOS(document.getElementById('ticket-cuotas-faltan')?.textContent || '').trim();
+            const saldoPendiente = limpiarAcentosParaESCPOS(document.getElementById('ticket-saldo-pendiente')?.textContent || '').trim();
+            const nota = limpiarAcentosParaESCPOS(document.getElementById('ticket-nota')?.textContent || '').trim();
+            const firmaTitulo = limpiarAcentosParaESCPOS(document.getElementById('ticket-firma-titulo')?.textContent || 'Firma del Cliente').trim();
+            const firmaNombre = limpiarAcentosParaESCPOS(document.getElementById('ticket-firma-nombre')?.textContent || '').trim();
+            const firmaCedula = limpiarAcentosParaESCPOS(document.getElementById('ticket-firma-cedula')?.textContent || '').trim();
+
+            const filasDetalle = Array.from(document.querySelectorAll('#ticket-detalle-movimiento .ticket-row')).map(row => {
+                const nodos = row.querySelectorAll('span, strong');
+                if (nodos.length >= 2) return [nodos[0].textContent.trim(), nodos[1].textContent.trim()];
+                return [row.textContent.trim(), ''];
+            });
+
+            const esRuta = /RUTA/i.test(concepto) || /HOJA DE RUTA/i.test(concepto);
+            const itemsRuta = esRuta
+                ? Array.from(document.querySelectorAll('#ticket-detalle-movimiento > div')).map(div =>
+                    limpiarAcentosParaESCPOS(div.innerText || div.textContent || '').replace(/\n+/g, ' | ').trim()
+                  ).filter(Boolean)
+                : [];
+
+            const ESC = 0x1B, GS = 0x1D;
+            const chunks = [];
+            const push = (arr) => chunks.push(new Uint8Array(arr));
+            const enc = new TextEncoder();
+            const txt = (s) => push(enc.encode(s));
+
+            const alignCenter = () => push([ESC, 0x61, 0x01]);
+            const alignLeft = () => push([ESC, 0x61, 0x00]);
+            const fontNormal = () => push([GS, 0x21, 0x00]); // Tamaño base grande de 58mm
+            const fontDoubleH = () => push([GS, 0x21, 0x01]); // Doble alto para títulos/saldo
+            const boldOn = () => push([ESC, 0x45, 0x01]);
+            const boldOff = () => push([ESC, 0x45, 0x00]);
+
+            push([ESC, 0x40]); // Reset
+            alignCenter();
+            boldOn();
+            fontDoubleH();
+            txt('SOLUCIONES ACEVEDO\n');
+            fontNormal();
+            boldOff();
+            txt('Servicios Financieros y Prestamos\n');
+            boldOn();
+            txt(`[ ${concepto} ]\n`);
+            boldOff();
+            txt('--------------------------------\n');
+
+            alignLeft();
+            txt(alinearDosColumnas58mm('Tiket:', numTiket) + '\n');
+            txt(alinearDosColumnas58mm('Prestamo:', prestamoId) + '\n');
+            txt(`Fecha: ${fecha}\n`);
+            txt('--------------------------------\n');
+
+            boldOn();
+            txt(`Cliente: ${cliente}\n`);
+            boldOff();
+            txt(`Cedula: ${cedula}\n`);
+            txt(`Direccion: ${direccion}\n`);
+            txt('--------------------------------\n');
+
+            if (esRuta && itemsRuta.length > 0) {
+                itemsRuta.forEach((item, idx) => {
+                    boldOn();
+                    txt(`${idx + 1}. ${item}\n`);
+                    boldOff();
+                });
+            } else {
+                filasDetalle.forEach(([k, v]) => {
+                    if (v) {
+                        txt(alinearDosColumnas58mm(k, v) + '\n');
+                    } else {
+                        txt(limpiarAcentosParaESCPOS(k) + '\n');
+                    }
+                });
+            }
+            txt('--------------------------------\n');
+
+            txt(alinearDosColumnas58mm('Cuotas:', cuotasFaltan) + '\n');
+            boldOn();
+            fontDoubleH();
+            txt(alinearDosColumnas58mm('SALDO:', saldoPendiente, 24) + '\n');
+            fontNormal();
+            boldOff();
+            txt('--------------------------------\n');
+
+            alignCenter();
+            txt(`${nota}\n\n\n`);
+            txt('__________________________\n');
+            boldOn();
+            txt(`${firmaTitulo.toUpperCase()}\n`);
+            boldOff();
+            txt(`${firmaNombre}\n`);
+            txt(`${firmaCedula}\n\n\n\n`);
+
+            const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
+            const merged = new Uint8Array(totalLen);
+            let offset = 0;
+            for (const c of chunks) {
+                merged.set(c, offset);
+                offset += c.length;
+            }
+            return merged;
+        }
+
+        async function enviarBytesBLE(uint8Array, chunkSize = 64, delayMs = 12) {
             if (!btDevice || !btDevice.gatt.connected || !btWriteChar) {
                 const ok = await conectarImpresoraBLE();
                 if (!ok || !btWriteChar) return false;
             }
-            const CHUNK_SIZE = 20;
-            for (let i = 0; i < uint8Array.length; i += CHUNK_SIZE) {
-                const chunk = uint8Array.slice(i, i + CHUNK_SIZE);
-                if (btWriteChar.properties.writeWithoutResponse) {
+            const usaSinRespuesta = !!btWriteChar.properties.writeWithoutResponse;
+            for (let i = 0; i < uint8Array.length; i += chunkSize) {
+                const chunk = uint8Array.slice(i, i + chunkSize);
+                if (usaSinRespuesta) {
                     await btWriteChar.writeValueWithoutResponse(chunk);
                 } else {
                     await btWriteChar.writeValue(chunk);
+                    await new Promise(r => setTimeout(r, delayMs));
                 }
-                await new Promise(r => setTimeout(r, 25));
             }
             return true;
         }
@@ -2082,18 +2080,17 @@
             const esBluefy = /Bluefy/i.test(navigator.userAgent);
             if ((btDevice && btDevice.gatt.connected && btWriteChar) || (esBluefy && navigator.bluetooth)) {
                 try {
-                    const rasterBytes = await renderizarTicketCanvas58mm();
-                    const ok = await enviarBytesBLE(rasterBytes);
+                    const logoBytes = await renderizarLogoCanvas58mm();
+                    await enviarBytesBLE(logoBytes, 80, 8);
+                    const textoBytes = construirBytesTicketRapidoGrande();
+                    const ok = await enviarBytesBLE(textoBytes, 96, 6);
                     if (ok) {
-                        mostrarToast('🖨️ Tiket con logo enviado por Bluetooth');
+                        mostrarToast('🖨️ Tiket impreso con logo y letra grande');
                         return;
                     }
-                } catch (_) {
-                    const fallbackBytes = construirBytesTicketESCPOS();
-                    if (await enviarBytesBLE(fallbackBytes)) {
-                        mostrarToast('🖨️ Tiket enviado por Bluetooth (modo texto)');
-                        return;
-                    }
+                } catch (err) {
+                    mostrarToast('Error enviando por Bluetooth: ' + (err.message || err));
+                    return;
                 }
             }
             window.print();
