@@ -1157,6 +1157,7 @@
                     <h1>Dashboard General</h1>
                     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
                         <button type="button" class="btn btn-success" onclick="sincronizarWeyNubeManual()">☁️ Sincronizar WeyNube</button>
+                        <button type="button" class="btn btn-secondary" onclick="configurarWeyNubeModal()">⚙️ Token / Nube</button>
                         <button type="button" class="btn btn-primary" onclick="cargarDatosDemo(false)">Cargar Datos de Ejemplo</button>
                     </div>
                 </div>
@@ -2392,14 +2393,38 @@
         // =====================================================================
         // CONEXIÓN OFFLINE-FIRST WEYNUBE -> SOLUCIONES ACEVEDO (prestamos_app.json)
         // =====================================================================
-        const WEYNUBE_URL = "https://jordan.tail73437e.ts.net";
-        const WEYNUBE_REPO = "prestamos_app";
-        const WEYNUBE_TOKEN = "WeyNube2026";
-        const WEYNUBE_ENDPOINT = `${WEYNUBE_URL}/api/db/${WEYNUBE_REPO}/estado_principal`;
-        const WEYNUBE_HEADERS = {
-            "Content-Type": "application/json",
-            "x-weynube-token": WEYNUBE_TOKEN
-        };
+        const DEFAULT_WEYNUBE_URL = "https://jordan.tail73437e.ts.net";
+        const DEFAULT_WEYNUBE_REPO = "soluciones_acevedo";
+        const DEFAULT_WEYNUBE_TOKEN = "WeyNube2026";
+
+        function getWeyNubeConfig() {
+            const url = (localStorage.getItem("sa_weynube_url") || DEFAULT_WEYNUBE_URL).trim().replace(/\/+$/, "");
+            const repo = (localStorage.getItem("sa_weynube_repo") || DEFAULT_WEYNUBE_REPO).trim();
+            const token = (localStorage.getItem("sa_weynube_token") || DEFAULT_WEYNUBE_TOKEN).trim();
+            const endpoint = `${url}/api/db/${repo}/estado_principal`;
+            const headers = {
+                "Content-Type": "application/json",
+                "x-weynube-token": token
+            };
+            return { url, repo, token, endpoint, headers };
+        }
+
+        function configurarWeyNubeModal() {
+            const cfg = getWeyNubeConfig();
+            const nuevaUrl = prompt("URL del servidor WeyNube (Tailscale Funnel):", cfg.url);
+            if (nuevaUrl === null) return;
+            const nuevoRepo = prompt("Nombre del repositorio/proyecto en WeyNube:", cfg.repo);
+            if (nuevoRepo === null) return;
+            const nuevoToken = prompt("Token del servidor WeyNube (x-weynube-token):", cfg.token);
+            if (nuevoToken === null) return;
+
+            localStorage.setItem("sa_weynube_url", (nuevaUrl || DEFAULT_WEYNUBE_URL).trim());
+            localStorage.setItem("sa_weynube_repo", (nuevoRepo || DEFAULT_WEYNUBE_REPO).trim());
+            localStorage.setItem("sa_weynube_token", (nuevoToken || DEFAULT_WEYNUBE_TOKEN).trim());
+            localStorage.removeItem("sa_pending_sync");
+            mostrarToast("Configuración de WeyNube guardada");
+            sincronizarWeyNubeManual();
+        }
         const SA_CLIENT_ID = localStorage.getItem('sa_client_id') || ('sa_' + Math.random().toString(36).substr(2, 9));
         localStorage.setItem('sa_client_id', SA_CLIENT_ID);
         let saLastUpdatedMs = Number(localStorage.getItem('sa_last_updated_ms') || 0);
@@ -2450,17 +2475,27 @@
             localStorage.setItem('sa_usuarios', JSON.stringify(usuarios));
         }
 
+        async function fetchConTimeout(url, opts, timeoutMs = 8000) {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+            try {
+                return await fetch(url, { ...opts, signal: ctrl.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
         async function enviarPayloadWeyNube(payload) {
-            // Intentar PUT primero para crear/actualizar el nodo completo; si no, PATCH
-            let res = await fetch(WEYNUBE_ENDPOINT, {
+            const cfg = getWeyNubeConfig();
+            let res = await fetchConTimeout(cfg.endpoint, {
                 method: "PUT",
-                headers: WEYNUBE_HEADERS,
+                headers: cfg.headers,
                 body: JSON.stringify(payload)
             });
             if (res.status === 404 || res.status === 405) {
-                res = await fetch(WEYNUBE_ENDPOINT, {
+                res = await fetchConTimeout(cfg.endpoint, {
                     method: "PATCH",
-                    headers: WEYNUBE_HEADERS,
+                    headers: cfg.headers,
                     body: JSON.stringify(payload)
                 });
             }
@@ -2489,6 +2524,15 @@
                     usuarios
                 };
                 const res = await enviarPayloadWeyNube(payload);
+                if (res.status === 401 || res.status === 403) {
+                    actualizarBadgeWeyNube(false, 'Token inválido');
+                    if (!silencioso) mostrarToast('⚠️ Token inválido en WeyNube. Usa ⚙️ Token / Nube.');
+                    return false;
+                }
+                if (res.status === 401 || res.status === 403) {
+                    actualizarBadgeWeyNube(false, 'Token inválido');
+                    return { authError: true };
+                }
                 if (!res.ok) throw new Error("HTTP " + res.status);
                 saLastUpdatedMs = nowMs;
                 localStorage.setItem('sa_last_updated_ms', String(saLastUpdatedMs));
@@ -2514,9 +2558,10 @@
             }
             if (saSyncInFlight) return null;
             try {
-                const res = await fetch(WEYNUBE_ENDPOINT, {
+                const cfg = getWeyNubeConfig();
+                const res = await fetchConTimeout(cfg.endpoint, {
                     method: "GET",
-                    headers: { "x-weynube-token": WEYNUBE_TOKEN },
+                    headers: { "x-weynube-token": cfg.token },
                     cache: "no-store"
                 });
                 if (res.status === 404) {
@@ -2558,7 +2603,8 @@
                 return data;
             } catch (err) {
                 console.warn('Error leyendo WeyNube:', err);
-                actualizarBadgeWeyNube(false, 'Error lectura');
+                const msg = (err && err.name === 'AbortError') ? 'Sin respuesta (timeout)' : 'Offline / Token';
+                actualizarBadgeWeyNube(false, msg);
                 return null;
             }
         }
