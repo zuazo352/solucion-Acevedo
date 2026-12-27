@@ -1086,6 +1086,33 @@
             display: block;
         }
 
+    
+        .btn-weynube-sync-icon {
+            margin-top: 0.42rem;
+            background: transparent;
+            border: 1.5px solid #22c55e;
+            border-radius: 999px;
+            width: 44px;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            transition: background-color 0.15s ease, transform 0.1s ease;
+        }
+        .btn-weynube-sync-icon:hover {
+            background: rgba(34, 197, 94, 0.18);
+        }
+        .btn-weynube-sync-icon:active {
+            transform: scale(0.94);
+        }
+        .btn-weynube-sync-icon svg {
+            width: 22px;
+            height: 22px;
+            display: block;
+        }
+
     </style>
 </head>
 <body>
@@ -1156,6 +1183,15 @@
                     <div class="brand-title">SOLUCIONES</div>
                     <div class="brand-subtitle">— ACEVEDO —</div>
                     <div id="weynube-status-pill" style="margin-top:0.35rem; font-size:0.68rem; font-weight:700; padding:0.18rem 0.5rem; border-radius:999px; background:#14532d; color:#dcfce7; border:1px solid #22c55e; display:inline-block;">🟢 WeyNube Conectado</div>
+                    <div>
+                        <button type="button" class="btn-weynube-sync-icon" title="Sincronizar WeyNube" aria-label="Sincronizar WeyNube" onclick="sincronizarWeyNubeManual()">
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M7.5 18.5h9.2a3.8 3.8 0 0 0 .8-7.52A5.5 5.5 0 0 0 6.8 9.7a4.3 4.3 0 0 0 .7 8.8Z" fill="#ffffff"/>
+                                <path d="M9.8 13.4a2.4 2.4 0 0 1 3.7-1.4m.7 2.2a2.4 2.4 0 0 1-3.7 1.4" stroke="#14532d" stroke-width="1.5" stroke-linecap="round"/>
+                                <path d="M13.5 10.7v1.5h-1.5M10.5 16.9v-1.5H12" stroke="#14532d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -1202,7 +1238,6 @@
                 <div class="header">
                     <h1>Dashboard General</h1>
                     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-                        <button type="button" class="btn btn-success" onclick="sincronizarWeyNubeManual()">☁️ Sincronizar WeyNube</button>
                         <button type="button" class="btn btn-danger" onclick="solicitarLimpiezaTotal()">🗑️ Borrar Todo (Clientes y Historial)</button>
                     </div>
                 </div>
@@ -2120,7 +2155,7 @@
             }
             txt('--------------------------------\n');
 
-            txt(alinearDosColumnas58mm('Cuotas:', cuotasFaltan) + '\n');
+            if (cuotasFaltan) txt(alinearDosColumnas58mm('Cuotas:', cuotasFaltan) + '\n');
             boldOn();
             fontDoubleH();
             txt(alinearDosColumnas58mm('SALDO:', saldoPendiente, 24) + '\n');
@@ -3204,9 +3239,9 @@
                     <div class="ticket-row"><span>Capital Entregado:</span><strong>${formatMoney(monto)}</strong></div>
                     <div class="ticket-row"><span>Interés (${interesPct}%):</span><span>${formatMoney(totalPagar - monto)}</span></div>
                     <div class="ticket-row"><span>Total Pactado:</span><strong>${formatMoney(totalPagar)}</strong></div>
-                    <div class="ticket-row"><span>Cuota (${frecuencia}):</span><span>${formatMoney(valorCuota)}</span></div>
+                    <div class="ticket-row"><span>${cuotas} Cuotas ${frecuencia} De:</span><strong>${formatMoney(valorCuota)}</strong></div>
                 `,
-                cuotasFaltan: `${cuotas} de ${cuotas}`,
+                cuotasFaltan: '',
                 saldoPendiente: totalPagar,
                 nota: 'Comprobante oficial de desembolso de préstamo.'
             };
@@ -3464,7 +3499,14 @@
             document.getElementById('ticket-cedula').textContent = reg.clienteCedula;
             document.getElementById('ticket-direccion').textContent = reg.clienteDireccion;
             document.getElementById('ticket-detalle-movimiento').innerHTML = reg.detalleHTML;
-            document.getElementById('ticket-cuotas-faltan').textContent = reg.cuotasFaltan;
+            const cuotasRow = document.getElementById('ticket-cuotas-faltan')?.closest('.ticket-row');
+            if (reg.cuotasFaltan) {
+                document.getElementById('ticket-cuotas-faltan').textContent = reg.cuotasFaltan;
+                if (cuotasRow) cuotasRow.style.display = '';
+            } else {
+                document.getElementById('ticket-cuotas-faltan').textContent = '';
+                if (cuotasRow) cuotasRow.style.display = 'none';
+            }
             document.getElementById('ticket-saldo-pendiente').textContent = formatMoney(reg.saldoPendiente);
             document.getElementById('ticket-nota').textContent = reg.nota;
 
@@ -3511,7 +3553,7 @@
                 `--------------------------------`,
                 lineasDetalle,
                 `--------------------------------`,
-                `*Cuotas que faltan:* ${cuotasFaltan}`,
+                ...(cuotasFaltan ? [`*Cuotas que faltan:* ${cuotasFaltan}`] : []),
                 `*SALDO PENDIENTE:* ${saldoPendiente}`,
                 `--------------------------------`,
                 `_${nota}_`
@@ -3636,7 +3678,7 @@
             filasDetalle.forEach(f => { drawRow(f.label, f.val, 16, true, y); y += 28; });
 
             drawDivider(y - 6); y += 24;
-            drawRow('Cuotas que faltan:', cuotasFaltan, 16, true, y); y += 30;
+            if (cuotasFaltan) { drawRow('Cuotas que faltan:', cuotasFaltan, 16, true, y); y += 30; }
             drawRow('SALDO PENDIENTE:', saldoPendiente, 20, true, y); y += 22;
 
             drawDivider(y); y += 26;
@@ -4149,7 +4191,11 @@
             document.getElementById('ticket-cedula').textContent = 'SOLUCIONES ACEVEDO';
             document.getElementById('ticket-direccion').textContent = 'Visitas programadas';
             document.getElementById('ticket-detalle-movimiento').innerHTML = detalleRuta;
-            document.getElementById('ticket-cuotas-faltan').textContent = `${alertas.length} pendientes`;
+            const rutaCuotasEl = document.getElementById('ticket-cuotas-faltan');
+            if (rutaCuotasEl) {
+                rutaCuotasEl.textContent = `${alertas.length} pendientes`;
+                if (rutaCuotasEl.closest('.ticket-row')) rutaCuotasEl.closest('.ticket-row').style.display = '';
+            }
             const totalRuta = alertas.reduce((acc, a) => acc + Math.max(0, a.prestamo.totalPagar - a.prestamo.pagado), 0);
             document.getElementById('ticket-saldo-pendiente').textContent = formatMoney(totalRuta);
             document.getElementById('ticket-nota').textContent = 'Reporte de visitas y cobros pendientes.';
