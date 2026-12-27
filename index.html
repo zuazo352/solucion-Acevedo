@@ -1158,7 +1158,7 @@
                     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
                         <button type="button" class="btn btn-success" onclick="sincronizarWeyNubeManual()">☁️ Sincronizar WeyNube</button>
                         <button type="button" class="btn btn-secondary" onclick="configurarWeyNubeModal()">⚙️ Token / Nube</button>
-                        <button type="button" class="btn btn-primary" onclick="cargarDatosDemo(false)">Cargar Datos de Ejemplo</button>
+                        <button type="button" class="btn btn-danger" onclick="solicitarLimpiezaTotal()">🗑️ Borrar Todo (Clientes y Historial)</button>
                     </div>
                 </div>
 
@@ -2680,13 +2680,8 @@
             }
 
             const remoto = await descargarDeWeyNube(true);
-            if (clientes.length === 0 && prestamos.length === 0 && historial.length === 0) {
-                if (remoto && remoto.empty) {
-                    cargarDatosDemo(true);
-                } else {
-                    actualizarTodo();
-                }
-            } else {
+            actualizarTodo();
+            if (clientes.length > 0 || prestamos.length > 0 || historial.length > 0) {
                 await subirAWeyNube(true);
             }
         });
@@ -4019,6 +4014,35 @@
             } else {
                 insertarDemo();
             }
+        }
+
+        // ================= BORRADO TOTAL PROTEGIDO (CONTRASEÑA 0811) =================
+        function solicitarLimpiezaTotal() {
+            const clave = prompt("Ingresa la contraseña de seguridad para borrar TODOS los clientes, préstamos e historial:");
+            if (clave === null) return;
+            if (String(clave).trim() !== "0811") {
+                mostrarToast("❌ Contraseña incorrecta. No se borró nada.");
+                return;
+            }
+            abrirConfirmacion(
+                "Limpiar Sistema Completamente",
+                "Esto eliminará todos los clientes, préstamos e historial (se conservan las cuentas de usuario) y sincronizará el estado limpio con WeyNube. ¿Continuar?",
+                async () => {
+                    clientes = [];
+                    prestamos = [];
+                    historial = [];
+                    localStorage.removeItem("weynube_cola_soluciones_acevedo");
+                    localStorage.removeItem("sa_pending_sync");
+                    guardarLocalSolamente();
+                    actualizarTodo();
+                    const ok = await subirAWeyNube(false);
+                    if (ok) {
+                        mostrarToast("✅ Sistema limpiado y sincronizado con WeyNube.");
+                    } else {
+                        mostrarToast("⚠️ Limpiado localmente; revisa la conexión con WeyNube.");
+                    }
+                }
+            );
         }
     </script>
 </body>
