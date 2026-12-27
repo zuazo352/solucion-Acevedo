@@ -2103,6 +2103,27 @@
             return a + ' '.repeat(espacios) + b;
         }
 
+        function envolverSinCortarPalabras(texto, maxCols = 32) {
+            const limpio = limpiarAcentosParaESCPOS(texto).replace(/\s+/g, ' ').trim();
+            if (!limpio) return [];
+            const palabras = limpio.split(' ');
+            const lineas = [];
+            let actual = '';
+
+            for (const palabra of palabras) {
+                if (!actual) {
+                    actual = palabra;
+                } else if (actual.length + 1 + palabra.length <= maxCols) {
+                    actual += ' ' + palabra;
+                } else {
+                    lineas.push(actual);
+                    actual = palabra;
+                }
+            }
+            if (actual) lineas.push(actual);
+            return lineas;
+        }
+
         function construirBytesTicketRapidoGrande() {
             const concepto = limpiarAcentosParaESCPOS(document.getElementById('ticket-concepto')?.textContent || '').trim();
             const numTiket = limpiarAcentosParaESCPOS(document.getElementById('ticket-num')?.textContent || '').trim();
@@ -2139,10 +2160,52 @@
 
             const alignCenter = () => push([ESC, 0x61, 0x01]);
             const alignLeft = () => push([ESC, 0x61, 0x00]);
-            const fontNormal = () => push([GS, 0x21, 0x00]); // Tamaño base grande de 58mm
-            const fontDoubleH = () => push([GS, 0x21, 0x01]); // Doble alto para títulos/saldo
+            const fontSmall = () => push([ESC, 0x4D, 0x01]);   // Fuente compacta ESC/POS para subtitulo
+            const fontNormal = () => {
+                push([ESC, 0x4D, 0x00]);
+                push([GS, 0x21, 0x00]);
+            };
+            const fontDoubleH = () => {
+                push([ESC, 0x4D, 0x00]);
+                push([GS, 0x21, 0x01]);
+            };
             const boldOn = () => push([ESC, 0x45, 0x01]);
             const boldOff = () => push([ESC, 0x45, 0x00]);
+
+            const escribirEnvuelto = (texto, maxCols = 32, bold = false) => {
+                const lineas = envolverSinCortarPalabras(texto, maxCols);
+                for (const l of lineas) {
+                    if (bold) boldOn();
+                    txt(l + '\n');
+                    if (bold) boldOff();
+                }
+            };
+
+            const escribirParColumna = (izq, der, maxCols = 32) => {
+                const izqLimpia = limpiarAcentosParaESCPOS(izq).trim();
+                const derLimpia = limpiarAcentosParaESCPOS(der).trim();
+                if (!derLimpia) {
+                    escribirEnvuelto(izqLimpia, maxCols, false);
+                    return;
+                }
+                if (izqLimpia.length + 1 + derLimpia.length <= maxCols) {
+                    txt(alinearDosColumnas58mm(izqLimpia, derLimpia, maxCols) + '\n');
+                } else {
+                    const partesIzq = envolverSinCortarPalabras(izqLimpia, maxCols);
+                    for (let i = 0; i < partesIzq.length - 1; i++) {
+                        txt(partesIzq[i] + '\n');
+                    }
+                    const ultimaIzq = partesIzq[partesIzq.length - 1] || '';
+                    if (ultimaIzq.length + 1 + derLimpia.length <= maxCols) {
+                        txt(alinearDosColumnas58mm(ultimaIzq, derLimpia, maxCols) + '\n');
+                    } else {
+                        txt(ultimaIzq + '\n');
+                        boldOn();
+                        escribirEnvuelto(derLimpia, maxCols, true);
+                        boldOff();
+                    }
+                }
+            };
 
             push([ESC, 0x40]); // Reset
             alignCenter();
@@ -2150,62 +2213,65 @@
             fontDoubleH();
             txt('SOLUCIONES ACEVEDO\n');
             fontNormal();
-            boldOff();
+            fontSmall();
             txt('Servicios Financieros y Prestamos\n');
+            fontNormal();
             boldOn();
-            txt(`[ ${concepto} ]\n`);
+            escribirEnvuelto(`[ ${concepto} ]`, 32, true);
             boldOff();
             txt('--------------------------------\n');
 
             alignLeft();
-            txt(alinearDosColumnas58mm('Tiket:', numTiket) + '\n');
-            txt(alinearDosColumnas58mm('Prestamo:', prestamoId) + '\n');
-            txt(`Fecha: ${fecha}\n`);
+            escribirParColumna('Tiket:', numTiket, 32);
+            escribirParColumna('Prestamo:', prestamoId, 32);
+            escribirEnvuelto(`Fecha: ${fecha}`, 32, false);
             txt('--------------------------------\n');
 
-            boldOn();
-            txt(`Cliente: ${cliente}\n`);
-            boldOff();
-            txt(`Cedula: ${cedula}\n`);
-            txt(`Direccion: ${direccion}\n`);
+            escribirEnvuelto(`Cliente: ${cliente}`, 32, true);
+            escribirEnvuelto(`Cedula: ${cedula}`, 32, false);
+            escribirEnvuelto(`Direccion: ${direccion}`, 32, false);
             txt('--------------------------------\n');
 
             const detalleOculto = document.getElementById('ticket-detalle-movimiento')?.style.display === 'none';
             if (!detalleOculto) {
                 if (esRuta && itemsRuta.length > 0) {
                     itemsRuta.forEach((item, idx) => {
-                        boldOn();
-                        txt(`${idx + 1}. ${item}\n`);
-                        boldOff();
+                        escribirEnvuelto(`${idx + 1}. ${item}`, 32, true);
                     });
                 } else {
                     filasDetalle.forEach(([k, v]) => {
                         if (v) {
-                            txt(alinearDosColumnas58mm(k, v) + '\n');
+                            escribirParColumna(k, v, 32);
                         } else {
-                            txt(limpiarAcentosParaESCPOS(k) + '\n');
+                            escribirEnvuelto(k, 32, false);
                         }
                     });
                 }
                 txt('--------------------------------\n');
             }
 
-            if (cuotasFaltan) txt(alinearDosColumnas58mm('Cuotas:', cuotasFaltan) + '\n');
+            if (cuotasFaltan) escribirParColumna('Cuotas:', cuotasFaltan, 32);
             boldOn();
             fontDoubleH();
-            txt(alinearDosColumnas58mm('SALDO:', saldoPendiente, 24) + '\n');
+            const saldoLinea = alinearDosColumnas58mm('SALDO:', saldoPendiente, 24);
+            if (saldoLinea.length <= 24) {
+                txt(saldoLinea + '\n');
+            } else {
+                txt('SALDO:\n');
+                escribirEnvuelto(saldoPendiente, 24, true);
+            }
             fontNormal();
             boldOff();
             txt('--------------------------------\n');
 
             alignCenter();
-            txt(`${nota}\n\n\n`);
+            escribirEnvuelto(nota, 32, false);
+            txt('\n\n');
             txt('__________________________\n');
-            boldOn();
-            txt(`${firmaTitulo.toUpperCase()}\n`);
-            boldOff();
-            txt(`${firmaNombre}\n`);
-            txt(`${firmaCedula}\n\n\n\n`);
+            escribirEnvuelto(firmaTitulo.toUpperCase(), 32, true);
+            escribirEnvuelto(firmaNombre, 32, false);
+            escribirEnvuelto(firmaCedula, 32, false);
+            txt('\n\n\n');
 
             const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
             const merged = new Uint8Array(totalLen);
