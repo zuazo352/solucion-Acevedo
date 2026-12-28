@@ -3,6 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Soluciones Acevedo">
+    <meta name="msapplication-TileColor" content="#0f172a">
+    <meta name="application-name" content="Soluciones Acevedo">
+    <link id="pwa-manifest-link" rel="manifest" href="manifest.webmanifest">
+    <link id="apple-touch-icon-link" rel="apple-touch-icon" href="">
     <title>SOLUCIONES ACEVEDO - Sistema de Gestión de Préstamos</title>
     <style>
         :root {
@@ -2916,6 +2925,7 @@
 
         document.addEventListener('DOMContentLoaded', async () => {
             inyectarLogos();
+            configurarManifestPWA();
             asegurarUsuarioAdmin();
             aplicarEstadoSesion();
 
@@ -4614,6 +4624,48 @@
                 }
             } catch (_) {}
             descargarFichaClienteJPEG();
+        }
+
+
+        function configurarManifestPWA() {
+            try {
+                const svgBlob = new Blob([LOGO_SVG], { type: 'image/svg+xml;charset=utf-8' });
+                const iconUrl = URL.createObjectURL(svgBlob);
+                const appleIcon = document.getElementById('apple-touch-icon-link');
+                if (appleIcon) appleIcon.href = iconUrl;
+
+                const manifestObj = {
+                    name: "SOLUCIONES ACEVEDO - Préstamos",
+                    short_name: "Soluciones Acevedo",
+                    start_url: "./",
+                    scope: "./",
+                    display: "standalone",
+                    background_color: "#0f172a",
+                    theme_color: "#0f172a",
+                    orientation: "any",
+                    icons: [
+                        {
+                            src: iconUrl,
+                            sizes: "192x192",
+                            type: "image/svg+xml",
+                            purpose: "any"
+                        },
+                        {
+                            src: iconUrl,
+                            sizes: "512x512",
+                            type: "image/svg+xml",
+                            purpose: "any maskable"
+                        }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const link = document.getElementById('pwa-manifest-link');
+                if (link) link.href = manifestUrl;
+            } catch (e) {
+                console.warn("No se pudo configurar el manifest PWA:", e);
+            }
         }
 
     </script>
