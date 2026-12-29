@@ -1287,6 +1287,16 @@
         #sim-interes { color: #c084fc !important; }
         #sim-cuota { color: #4ade80 !important; }
 
+    
+        .kpi-grid .kpi-card, .mini-kpi-grid .mini-kpi-box {
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        .kpi-grid .kpi-value, .mini-kpi-grid .mini-kpi-num {
+            color: #ffffff !important;
+            white-space: nowrap;
+        }
+
     </style>
 </head>
 <body>
@@ -1415,25 +1425,25 @@
                 </div>
 
                 <div class="kpi-grid">
-                    <div class="kpi-card">
-                        <div class="kpi-title">Capital Prestado</div>
-                        <div class="kpi-value" style="color: #facc15 !important;" id="kpi-capital">RD$0.00</div>
+                    <div class="kpi-card" style="background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%) !important; border-color: #fde047 !important;">
+                        <div class="kpi-title" style="color: #1e293b !important;">Capital Prestado</div>
+                        <div class="kpi-value" style="color: #ffffff !important; text-shadow: 0 1px 2px rgba(0,0,0,0.28);" id="kpi-capital">RD$0.00</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="kpi-title">Total a Cobrar (c/ Interés)</div>
-                        <div class="kpi-value" style="color: #c084fc !important;" id="kpi-total-cobrar">RD$0.00</div>
+                    <div class="kpi-card" style="background: linear-gradient(135deg, #9333ea 0%, #7e22ce 100%) !important; border-color: #d8b4fe !important;">
+                        <div class="kpi-title" style="color: #f3e8ff !important;">Total a Cobrar (c/ Interés)</div>
+                        <div class="kpi-value" style="color: #ffffff !important; text-shadow: 0 1px 2px rgba(0,0,0,0.28);" id="kpi-total-cobrar">RD$0.00</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="kpi-title">Total Recaudado</div>
-                        <div class="kpi-value" style="color: #4ade80 !important;" id="kpi-recaudado">RD$0.00</div>
+                    <div class="kpi-card" style="background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important; border-color: #86efac !important;">
+                        <div class="kpi-title" style="color: #dcfce7 !important;">Total Recaudado</div>
+                        <div class="kpi-value" style="color: #ffffff !important; text-shadow: 0 1px 2px rgba(0,0,0,0.28);" id="kpi-recaudado">RD$0.00</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="kpi-title">Saldo Pendiente</div>
-                        <div class="kpi-value" style="color: #f87171 !important;" id="kpi-pendiente">RD$0.00</div>
+                    <div class="kpi-card" style="background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important; border-color: #fca5a5 !important;">
+                        <div class="kpi-title" style="color: #fee2e2 !important;">Saldo Pendiente</div>
+                        <div class="kpi-value" style="color: #ffffff !important; text-shadow: 0 1px 2px rgba(0,0,0,0.28);" id="kpi-pendiente">RD$0.00</div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="kpi-title">Clientes / Préstamos Activos</div>
-                        <div class="kpi-value" style="color: #fb923c !important;" id="kpi-conteo">0 / 0</div>
+                    <div class="kpi-card" style="background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%) !important; border-color: #fdba74 !important;">
+                        <div class="kpi-title" style="color: #ffedd5 !important;">Clientes / Préstamos Activos</div>
+                        <div class="kpi-value" style="color: #ffffff !important; text-shadow: 0 1px 2px rgba(0,0,0,0.28);" id="kpi-conteo">0 / 0</div>
                     </div>
                 </div>
 
@@ -1501,21 +1511,21 @@
                     </div>
 
                     <div class="mini-kpi-grid">
-                        <div class="mini-kpi-box">
-                            <div class="mini-kpi-label">Total Prestado</div>
-                            <div class="mini-kpi-num" style="color: #facc15 !important;" id="rend-kpi-prestado">RD$0.00</div>
+                        <div class="mini-kpi-box" style="background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%) !important; border-color: #fde047 !important;">
+                            <div class="mini-kpi-label" style="color: #1e293b !important;">Total Prestado</div>
+                            <div class="mini-kpi-num" style="color: #ffffff !important; text-shadow: 0 1px 2px rgba(0,0,0,0.28);" id="rend-kpi-prestado">RD$0.00</div>
                         </div>
-                        <div class="mini-kpi-box">
-                            <div class="mini-kpi-label">Total Cobrado</div>
-                            <div class="mini-kpi-num" style="color: #c084fc !important;" id="rend-kpi-cobrado">RD$0.00</div>
+                        <div class="mini-kpi-box" style="background: linear-gradient(135deg, #9333ea 0%, #7e22ce 100%) !important; border-color: #d8b4fe !important;">
+                            <div class="mini-kpi-label" style="color: #f3e8ff !important;">Total Cobrado</div>
+                            <div class="mini-kpi-num" style="color: #ffffff !important; text-shadow: 0 1px 2px rgba(0,0,0,0.28);" id="rend-kpi-cobrado">RD$0.00</div>
                         </div>
-                        <div class="mini-kpi-box">
-                            <div class="mini-kpi-label">Ganancia Neta (Intereses)</div>
-                            <div class="mini-kpi-num" style="color: #4ade80 !important;" id="rend-kpi-ganancia">RD$0.00</div>
+                        <div class="mini-kpi-box" style="background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important; border-color: #86efac !important;">
+                            <div class="mini-kpi-label" style="color: #dcfce7 !important;">Ganancia Neta (Intereses)</div>
+                            <div class="mini-kpi-num" style="color: #ffffff !important; text-shadow: 0 1px 2px rgba(0,0,0,0.28);" id="rend-kpi-ganancia">RD$0.00</div>
                         </div>
-                        <div class="mini-kpi-box">
-                            <div class="mini-kpi-label">Saldo Pendiente</div>
-                            <div class="mini-kpi-num" style="color: #f87171 !important;" id="rend-kpi-pendiente">RD$0.00</div>
+                        <div class="mini-kpi-box" style="background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important; border-color: #fca5a5 !important;">
+                            <div class="mini-kpi-label" style="color: #fee2e2 !important;">Saldo Pendiente</div>
+                            <div class="mini-kpi-num" style="color: #ffffff !important; text-shadow: 0 1px 2px rgba(0,0,0,0.28);" id="rend-kpi-pendiente">RD$0.00</div>
                         </div>
                     </div>
 
@@ -3481,6 +3491,17 @@
             document.getElementById('sim-cuota').textContent = formatMoney(valorCuota);
         }
 
+
+        function formatearFechaInicioRecibo(fechaISO) {
+            if (!fechaISO) return new Date().toLocaleString('es-DO');
+            const partes = String(fechaISO).split('-');
+            if (partes.length === 3) {
+                const [y, m, d] = partes;
+                return `${d}/${m}/${y}`;
+            }
+            return fechaISO;
+        }
+
         function crearPrestamo(e) {
             e.preventDefault();
             const clienteId = document.getElementById('prestamo-cliente').value;
@@ -3528,7 +3549,7 @@
                 clienteCedula: cliente ? cliente.cedula : '-',
                 clienteDireccion: cliente ? cliente.direccion : '-',
                 fechaISO: fecha,
-                fechaHora: new Date().toLocaleString('es-DO'),
+                fechaHora: formatearFechaInicioRecibo(fecha),
                 montoOperacion: monto,
                 interesGanado: 0,
                 capitalRecuperado: 0,
