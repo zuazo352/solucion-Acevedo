@@ -2407,16 +2407,21 @@
             if (cuotasFaltan) escribirParColumna('Cuotas:', cuotasFaltan, 32);
             boldOn();
             fontDoubleH();
-            const saldoLinea = alinearDosColumnas58mm('SALDO:', saldoPendiente, 24);
-            if (saldoLinea.length <= 24) {
-                txt(saldoLinea + '\n');
+            if (!/RETRASO/i.test(concepto)) {
+                const saldoLinea = alinearDosColumnas58mm('SALDO:', saldoPendiente, 24);
+                if (saldoLinea.length <= 24) {
+                    txt(saldoLinea + '\n');
+                } else {
+                    txt('SALDO:\n');
+                    escribirEnvuelto(saldoPendiente, 24, true);
+                }
+                fontNormal();
+                boldOff();
+                txt('--------------------------------\n');
             } else {
-                txt('SALDO:\n');
-                escribirEnvuelto(saldoPendiente, 24, true);
+                fontNormal();
+                boldOff();
             }
-            fontNormal();
-            boldOff();
-            txt('--------------------------------\n');
 
             alignCenter();
             escribirEnvuelto(nota, 32, false);
@@ -3548,6 +3553,7 @@
                         <td style="white-space: nowrap;">
                             ${p.estado === 'Activo' ? `
                                 <button type="button" class="btn btn-success btn-sm" onclick="abrirModalAbono('${p.id}')">Abonar</button>
+                                <button type="button" class="btn btn-warning btn-sm" onclick="registrarRetrasoInteres('${p.id}')">Retraso</button>
                                 <button type="button" class="btn btn-interest btn-sm" onclick="abrirModalInteres('${p.id}')">Intereses</button>
                             ` : ''}
                             <button type="button" class="btn btn-danger btn-sm" onclick="eliminarPrestamo('${p.id}')">X</button>
@@ -3563,6 +3569,62 @@
                 guardarStorage();
                 mostrarToast('Préstamo eliminado');
             });
+        }
+
+
+        function registrarRetrasoInteres(prestamoId) {
+            const p = prestamos.find(x => x.id === prestamoId);
+            if (!p) return;
+
+            const actualRetrasos = Number(p.retrasosInteres || 0);
+            if (actualRetrasos >= 2) {
+                mostrarToast('⚠️ Este préstamo ya alcanzó el límite de 2 retrasos de intereses.');
+                return;
+            }
+
+            const cliente = clientes.find(c => c.id === p.clienteId);
+            const pendiente = Math.max(0, Number(p.totalPagar || 0) - Number(p.pagado || 0));
+            const tasa = cliente && cliente.interes !== undefined ? Number(cliente.interes) : Number(p.interesPct || 0);
+            const interesUnitario = +(pendiente * (tasa / 100)).toFixed(2);
+
+            const nuevoNumeroRetraso = actualRetrasos + 1;
+            const montoAcumuladoRetraso = +(interesUnitario * nuevoNumeroRetraso).toFixed(2);
+
+            p.retrasosInteres = nuevoNumeroRetraso;
+            p.retrasosMontoAcumulado = montoAcumuladoRetraso;
+            p.proximoCobro = calcularProximaFechaCobro(new Date().toISOString().split('T')[0], p.frecuencia);
+
+            const hoyISO = new Date().toISOString().split('T')[0];
+            const notaLegal = 'Alerta 🔔 si acumulas 2 retrasos de intereses sin cubrir procederemos a realizar un proceso legal en su contra por incumplimiento';
+
+            const registroTiket = {
+                tiketId: 'RET-' + Math.floor(100000 + Math.random() * 900000),
+                tipo: 'RETRASO',
+                concepto: `RETRASO DE INTERESES (${nuevoNumeroRetraso} DE 2)`,
+                prestamoId: p.id,
+                clienteId: cliente ? cliente.id : '',
+                clienteNombre: cliente ? cliente.nombre : 'Desconocido',
+                clienteCedula: cliente ? cliente.cedula : '-',
+                clienteDireccion: cliente ? cliente.direccion : '-',
+                fechaISO: hoyISO,
+                fechaHora: new Date().toLocaleString('es-DO'),
+                montoOperacion: montoAcumuladoRetraso,
+                interesGanado: 0,
+                capitalRecuperado: 0,
+                ocultarInteresesRecibo: false,
+                detalleHTML: `
+                    <div class="ticket-row"><span>Interés ${nuevoNumeroRetraso} de 2:</span><strong>${formatMoney(montoAcumuladoRetraso)}</strong></div>
+                    <div class="ticket-row"><span>Saldo pendiente:</span><strong>${formatMoney(pendiente)}</strong></div>
+                `,
+                cuotasFaltan: '',
+                saldoPendiente: pendiente,
+                nota: notaLegal
+            };
+
+            historial.unshift(registroTiket);
+            guardarStorage();
+            abrirTicketDesdeRegistro(registroTiket);
+            mostrarToast(`⚠️ Retraso ${nuevoNumeroRetraso} de 2 registrado`);
         }
 
         // ================= ABONO INTELIGENTE =================
@@ -3787,7 +3849,12 @@
                 document.getElementById('ticket-cuotas-faltan').textContent = '';
                 if (cuotasRow) cuotasRow.style.display = 'none';
             }
-            document.getElementById('ticket-saldo-pendiente').textContent = formatMoney(reg.saldoPendiente);
+            const saldoEl = document.getElementById('ticket-saldo-pendiente');
+            const saldoRow = saldoEl ? saldoEl.closest('.ticket-row') : null;
+            saldoEl.textContent = formatMoney(reg.saldoPendiente);
+            if (saldoRow) {
+                saldoRow.style.display = (reg.tipo === 'RETRASO') ? 'none' : '';
+            }
             document.getElementById('ticket-nota').textContent = reg.nota;
 
             document.getElementById('ticket-firma-titulo').textContent = 'Firma del Cliente';
@@ -4132,6 +4199,7 @@
                 let badgeClass = 'badge-type-abono';
                 let tipoLabel = 'Abono';
                 if (h.tipo === 'INTERES') { badgeClass = 'badge-type-interes'; tipoLabel = 'Pago Interés'; }
+                else if (h.tipo === 'RETRASO') { badgeClass = 'badge-overdue'; tipoLabel = 'Retraso'; }
                 else if (h.tipo === 'PRESTAMO') { badgeClass = 'badge-type-prestamo'; tipoLabel = 'Préstamo'; }
 
                 return `
@@ -4485,7 +4553,10 @@
                 if (rutaCuotasEl.closest('.ticket-row')) rutaCuotasEl.closest('.ticket-row').style.display = '';
             }
             const totalRuta = alertas.reduce((acc, a) => acc + Math.max(0, a.prestamo.totalPagar - a.prestamo.pagado), 0);
-            document.getElementById('ticket-saldo-pendiente').textContent = formatMoney(totalRuta);
+            const rutaSaldoEl = document.getElementById('ticket-saldo-pendiente');
+            const rutaSaldoRow = rutaSaldoEl ? rutaSaldoEl.closest('.ticket-row') : null;
+            rutaSaldoEl.textContent = formatMoney(totalRuta);
+            if (rutaSaldoRow) rutaSaldoRow.style.display = '';
             document.getElementById('ticket-nota').textContent = 'Reporte de visitas y cobros pendientes.';
 
             document.getElementById('ticket-firma-titulo').textContent = 'Firma del Cobrador / Cliente';
