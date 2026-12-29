@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#0f172a"> 
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2315,7 +2315,7 @@
             const direccion = limpiarAcentosParaESCPOS(document.getElementById('ticket-direccion')?.textContent || '').trim();
             const cuotasFaltan = limpiarAcentosParaESCPOS(document.getElementById('ticket-cuotas-faltan')?.textContent || '').trim();
             const saldoPendiente = limpiarAcentosParaESCPOS(document.getElementById('ticket-saldo-pendiente')?.textContent || '').trim();
-            const nota = limpiarAcentosParaESCPOS(document.getElementById('ticket-nota')?.textContent || '').trim();
+            const nota = limpiarAcentosParaESCPOS(document.getElementById('ticket-nota')?.textContent || '').trim() || limpiarAcentosParaESCPOS('🔔 Alerta 🔔 si acumulas 2 retrasos de intereses sin cubrir procederemos a realizar un proceso legal en su contra por incumplimiento');
             const firmaTitulo = limpiarAcentosParaESCPOS(document.getElementById('ticket-firma-titulo')?.textContent || 'Firma del Cliente').trim();
             const firmaNombre = limpiarAcentosParaESCPOS(document.getElementById('ticket-firma-nombre')?.textContent || '').trim();
             const firmaCedula = limpiarAcentosParaESCPOS(document.getElementById('ticket-firma-cedula')?.textContent || '').trim();
@@ -3492,6 +3492,14 @@
         }
 
 
+
+        function formatearTasaDecimalRecibo(pct) {
+            const n = Number(pct);
+            if (Number.isNaN(n)) return '0%';
+            const dec = +(n / 100).toFixed(4);
+            return `${dec}%`;
+        }
+
         function formatearFechaInicioRecibo(fechaISO) {
             if (!fechaISO) return new Date().toLocaleString('es-DO');
             const partes = String(fechaISO).split('-');
@@ -3558,13 +3566,13 @@
                     ? ''
                     : `
                     <div class="ticket-row"><span>Capital Entregado:</span><strong>${formatMoney(monto)}</strong></div>
-                    <div class="ticket-row"><span>Interés (${interesPct}%):</span><span>${formatMoney(totalPagar - monto)}</span></div>
+                    <div class="ticket-row"><span>Interés (${formatearTasaDecimalRecibo(interesPct)}):</span><span>${formatMoney(totalPagar - monto)}</span></div>
                     <div class="ticket-row"><span>Total Pactado:</span><strong>${formatMoney(totalPagar)}</strong></div>
                     <div class="ticket-row"><span>${cuotas} Cuotas ${frecuencia} De:</span><strong>${formatMoney(valorCuota)}</strong></div>
                 `,
                 cuotasFaltan: '',
                 saldoPendiente: totalPagar,
-                nota: 'Comprobante oficial de desembolso de préstamo.'
+                nota: '🔔 Alerta 🔔 si acumulas 2 retrasos de intereses sin cubrir procederemos a realizar un proceso legal en su contra por incumplimiento'
             };
 
             historial.unshift(registroTiket);
@@ -3650,7 +3658,7 @@
             p.proximoCobro = calcularProximaFechaCobro(new Date().toISOString().split('T')[0], p.frecuencia);
 
             const hoyISO = new Date().toISOString().split('T')[0];
-            const notaLegal = 'Alerta 🔔 si acumulas 2 retrasos de intereses sin cubrir procederemos a realizar un proceso legal en su contra por incumplimiento';
+            const notaLegal = '🔔 Alerta 🔔 si acumulas 2 retrasos de intereses sin cubrir procederemos a realizar un proceso legal en su contra por incumplimiento';
 
             const registroTiket = {
                 tiketId: 'RET-' + Math.floor(100000 + Math.random() * 900000),
@@ -3779,12 +3787,12 @@
                 `
                     : `
                     <div class="ticket-row"><span>Monto Pagado:</span><strong>${formatMoney(montoReal)}</strong></div>
-                    <div class="ticket-row"><span>Cubierto de Interés (${p.interesPct}%):</span><strong>${formatMoney(cubiertoInteres)}</strong></div>
+                    <div class="ticket-row"><span>Cubierto de Interés (${formatearTasaDecimalRecibo(p.interesPct)}):</span><strong>${formatMoney(cubiertoInteres)}</strong></div>
                     <div class="ticket-row"><span>Abonado a Capital:</span><strong>${formatMoney(abonadoCapital)}</strong></div>
                 `,
                 cuotasFaltan: `${p.cuotasRestantes} de ${p.cuotas}`,
                 saldoPendiente: nuevoSaldo,
-                nota: 'Detalle de abono aplicado a intereses y capital.'
+                nota: '🔔 Alerta 🔔 si acumulas 2 retrasos de intereses sin cubrir procederemos a realizar un proceso legal en su contra por incumplimiento'
             };
 
             historial.unshift(registroTiket);
@@ -3864,13 +3872,13 @@
                     <div class="ticket-row"><span>Saldo actual:</span><strong>${formatMoney(pendiente)}</strong></div>
                 `
                     : `
-                    <div class="ticket-row"><span>Tasa Aplicada:</span><span>${tasa}%</span></div>
+                    <div class="ticket-row"><span>Tasa Aplicada:</span><span>${formatearTasaDecimalRecibo(tasa)}</span></div>
                     <div class="ticket-row"><span>Intereses Cubiertos:</span><strong>${formatMoney(montoInteres)}</strong></div>
                     <div class="ticket-row"><span>Abono a Capital:</span><span>RD$0.00</span></div>
                 `,
                 cuotasFaltan: `${cRest} de ${p.cuotas} (Sin cambios)`,
                 saldoPendiente: pendiente,
-                nota: 'Pago exclusivo de intereses. El saldo principal y las cuotas se mantienen.'
+                nota: '🔔 Alerta 🔔 si acumulas 2 retrasos de intereses sin cubrir procederemos a realizar un proceso legal en su contra por incumplimiento'
             };
 
             historial.unshift(registroTiket);
@@ -3910,7 +3918,7 @@
             if (saldoRow) {
                 saldoRow.style.display = (reg.tipo === 'RETRASO') ? 'none' : '';
             }
-            document.getElementById('ticket-nota').textContent = reg.nota;
+            document.getElementById('ticket-nota').textContent = reg.nota || '🔔 Alerta 🔔 si acumulas 2 retrasos de intereses sin cubrir procederemos a realizar un proceso legal en su contra por incumplimiento';
 
             document.getElementById('ticket-firma-titulo').textContent = 'Firma del Cliente';
             document.getElementById('ticket-firma-nombre').textContent = reg.clienteNombre;
@@ -3933,7 +3941,7 @@
             const direccion = document.getElementById('ticket-direccion').textContent.trim();
             const cuotasFaltan = document.getElementById('ticket-cuotas-faltan').textContent.trim();
             const saldoPendiente = document.getElementById('ticket-saldo-pendiente').textContent.trim();
-            const nota = document.getElementById('ticket-nota').textContent.trim();
+            const nota = (document.getElementById('ticket-nota').textContent || '').trim() || '🔔 Alerta 🔔 si acumulas 2 retrasos de intereses sin cubrir procederemos a realizar un proceso legal en su contra por incumplimiento';
 
             const detalleEl = document.getElementById('ticket-detalle-movimiento');
             const lineasDetalle = Array.from(detalleEl.querySelectorAll('.ticket-row')).map(row => {
@@ -4086,7 +4094,20 @@
             drawRow('SALDO PENDIENTE:', saldoPendiente, 20, true, y); y += 22;
 
             drawDivider(y); y += 26;
-            drawCenter(nota.slice(0, 46), 14, false, y, '#1e293b'); y += 68;
+            const palabrasNota = nota.split(' ');
+            const lineasNota = [];
+            let lineaTmp = '';
+            for (const pal of palabrasNota) {
+                if (!lineaTmp) lineaTmp = pal;
+                else if ((lineaTmp + ' ' + pal).length <= 44) lineaTmp += ' ' + pal;
+                else { lineasNota.push(lineaTmp); lineaTmp = pal; }
+            }
+            if (lineaTmp) lineasNota.push(lineaTmp);
+            for (const ln of lineasNota) {
+                drawCenter(ln, 14, false, y, '#1e293b');
+                y += 20;
+            }
+            y += 48;
 
             ctx.strokeStyle = '#000000';
             ctx.lineWidth = 2;
@@ -4612,7 +4633,7 @@
             const rutaSaldoRow = rutaSaldoEl ? rutaSaldoEl.closest('.ticket-row') : null;
             rutaSaldoEl.textContent = formatMoney(totalRuta);
             if (rutaSaldoRow) rutaSaldoRow.style.display = '';
-            document.getElementById('ticket-nota').textContent = 'Reporte de visitas y cobros pendientes.';
+            document.getElementById('ticket-nota').textContent = '🔔 Alerta 🔔 si acumulas 2 retrasos de intereses sin cubrir procederemos a realizar un proceso legal en su contra por incumplimiento';
 
             document.getElementById('ticket-firma-titulo').textContent = 'Firma del Cobrador / Cliente';
             document.getElementById('ticket-firma-nombre').textContent = 'SOLUCIONES ACEVEDO';
@@ -4660,7 +4681,7 @@
                         `,
                         cuotasFaltan: '3 de 5',
                         saldoPendiente: 10350,
-                        nota: 'Detalle de abono aplicado a intereses y capital.'
+                        nota: '🔔 Alerta 🔔 si acumulas 2 retrasos de intereses sin cubrir procederemos a realizar un proceso legal en su contra por incumplimiento'
                     },
                     {
                         tiketId: 'TIK-100188',
@@ -4683,7 +4704,7 @@
                         `,
                         cuotasFaltan: '4 de 5',
                         saldoPendiente: 13800,
-                        nota: 'Detalle de abono aplicado a intereses y capital.'
+                        nota: '🔔 Alerta 🔔 si acumulas 2 retrasos de intereses sin cubrir procederemos a realizar un proceso legal en su contra por incumplimiento'
                     },
                     {
                         tiketId: 'TIK-100140',
