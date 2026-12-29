@@ -1417,23 +1417,23 @@
                 <div class="kpi-grid">
                     <div class="kpi-card">
                         <div class="kpi-title">Capital Prestado</div>
-                        <div class="kpi-value" id="kpi-capital">RD$0.00</div>
+                        <div class="kpi-value" style="color: #facc15 !important;" id="kpi-capital">RD$0.00</div>
                     </div>
                     <div class="kpi-card">
                         <div class="kpi-title">Total a Cobrar (c/ Interés)</div>
-                        <div class="kpi-value" id="kpi-total-cobrar">RD$0.00</div>
+                        <div class="kpi-value" style="color: #c084fc !important;" id="kpi-total-cobrar">RD$0.00</div>
                     </div>
                     <div class="kpi-card">
                         <div class="kpi-title">Total Recaudado</div>
-                        <div class="kpi-value" style="color: var(--success);" id="kpi-recaudado">RD$0.00</div>
+                        <div class="kpi-value" style="color: #4ade80 !important;" id="kpi-recaudado">RD$0.00</div>
                     </div>
                     <div class="kpi-card">
                         <div class="kpi-title">Saldo Pendiente</div>
-                        <div class="kpi-value" style="color: var(--warning);" id="kpi-pendiente">RD$0.00</div>
+                        <div class="kpi-value" style="color: #f87171 !important;" id="kpi-pendiente">RD$0.00</div>
                     </div>
                     <div class="kpi-card">
                         <div class="kpi-title">Clientes / Préstamos Activos</div>
-                        <div class="kpi-value" id="kpi-conteo">0 / 0</div>
+                        <div class="kpi-value" style="color: #fb923c !important;" id="kpi-conteo">0 / 0</div>
                     </div>
                 </div>
 
@@ -1503,19 +1503,19 @@
                     <div class="mini-kpi-grid">
                         <div class="mini-kpi-box">
                             <div class="mini-kpi-label">Total Prestado</div>
-                            <div class="mini-kpi-num" id="rend-kpi-prestado">RD$0.00</div>
+                            <div class="mini-kpi-num" style="color: #facc15 !important;" id="rend-kpi-prestado">RD$0.00</div>
                         </div>
                         <div class="mini-kpi-box">
                             <div class="mini-kpi-label">Total Cobrado</div>
-                            <div class="mini-kpi-num" style="color: var(--primary);" id="rend-kpi-cobrado">RD$0.00</div>
+                            <div class="mini-kpi-num" style="color: #c084fc !important;" id="rend-kpi-cobrado">RD$0.00</div>
                         </div>
                         <div class="mini-kpi-box">
                             <div class="mini-kpi-label">Ganancia Neta (Intereses)</div>
-                            <div class="mini-kpi-num" style="color: var(--success);" id="rend-kpi-ganancia">RD$0.00</div>
+                            <div class="mini-kpi-num" style="color: #4ade80 !important;" id="rend-kpi-ganancia">RD$0.00</div>
                         </div>
                         <div class="mini-kpi-box">
                             <div class="mini-kpi-label">Saldo Pendiente</div>
-                            <div class="mini-kpi-num" style="color: var(--warning);" id="rend-kpi-pendiente">RD$0.00</div>
+                            <div class="mini-kpi-num" style="color: #f87171 !important;" id="rend-kpi-pendiente">RD$0.00</div>
                         </div>
                     </div>
 
@@ -1579,6 +1579,22 @@
                             <div class="form-group">
                                 <label>Interés Predeterminado (%) *</label>
                                 <input type="number" id="cliente-interes" step="0.1" min="0" required value="15">
+                            </div>
+                            <div class="form-group">
+                                <label>Teléfono del Cliente</label>
+                                <input type="tel" id="cliente-telefono" placeholder="Ej. 809-555-0199">
+                            </div>
+                            <div class="form-group">
+                                <label>Nombre de Conocido</label>
+                                <input type="text" id="cliente-conocido-nombre" placeholder="Ej. Ana Acevedo">
+                            </div>
+                            <div class="form-group">
+                                <label>Parentesco</label>
+                                <input type="text" id="cliente-conocido-parentesco" placeholder="Ej. Hermana, Madre, Amigo">
+                            </div>
+                            <div class="form-group">
+                                <label>Teléfono del Conocido</label>
+                                <input type="tel" id="cliente-conocido-telefono" placeholder="Ej. 829-555-0144">
                             </div>
                         </div>
 
@@ -1744,9 +1760,10 @@
                         <div style="display:flex; gap:0.5rem; flex-wrap:wrap; width:100%; max-width:520px;">
                             <select id="filtro-tipo-historial" onchange="renderHistorial()" style="flex:1; min-width:175px;">
                                 <option value="TODOS">Todos los Tikets</option>
-                                <option value="INTERES">Pagos (Solo Intereses)</option>
+                                <option value="INTERES">Pagos (Solo Interés)</option>
                                 <option value="ABONO">Abonos a Préstamo</option>
                                 <option value="PRESTAMO">Préstamos Emitidos</option>
+                                <option value="RETRASO">Retraso</option>
                             </select>
                             <input type="text" id="buscar-historial" placeholder="Buscar cliente o tiket..." oninput="renderHistorial()" style="flex:1; min-width:175px;">
                         </div>
@@ -3286,6 +3303,10 @@
             const cedula = document.getElementById('cliente-cedula').value.trim();
             const direccion = document.getElementById('cliente-direccion').value.trim();
             const interes = parseFloat(document.getElementById('cliente-interes').value) || 0;
+            const telefono = (document.getElementById('cliente-telefono')?.value || '').trim();
+            const conocidoNombre = (document.getElementById('cliente-conocido-nombre')?.value || '').trim();
+            const conocidoParentesco = (document.getElementById('cliente-conocido-parentesco')?.value || '').trim();
+            const conocidoTelefono = (document.getElementById('cliente-conocido-telefono')?.value || '').trim();
 
             const idDoc = {
                 frente: draftIdFrenteDataUrl || '',
@@ -3299,7 +3320,7 @@
                 const index = clientes.findIndex(c => c.id === id);
                 if (index !== -1) {
                     const prevEstrellas = clientes[index].estrellas || 0;
-                    clienteGuardado = { id, nombre, cedula, direccion, interes, estrellas: prevEstrellas, idDoc };
+                    clienteGuardado = { id, nombre, cedula, direccion, interes, telefono, conocidoNombre, conocidoParentesco, conocidoTelefono, estrellas: prevEstrellas, idDoc };
                     clientes[index] = clienteGuardado;
                     mostrarToast('Cliente actualizado');
                 }
@@ -3310,6 +3331,10 @@
                     cedula,
                     direccion,
                     interes,
+                    telefono,
+                    conocidoNombre,
+                    conocidoParentesco,
+                    conocidoTelefono,
                     estrellas: 0,
                     idDoc
                 };
@@ -3332,6 +3357,10 @@
             document.getElementById('cliente-cedula').value = c.cedula;
             document.getElementById('cliente-direccion').value = c.direccion;
             document.getElementById('cliente-interes').value = c.interes;
+            if (document.getElementById('cliente-telefono')) document.getElementById('cliente-telefono').value = c.telefono || '';
+            if (document.getElementById('cliente-conocido-nombre')) document.getElementById('cliente-conocido-nombre').value = c.conocidoNombre || '';
+            if (document.getElementById('cliente-conocido-parentesco')) document.getElementById('cliente-conocido-parentesco').value = c.conocidoParentesco || '';
+            if (document.getElementById('cliente-conocido-telefono')) document.getElementById('cliente-conocido-telefono').value = c.conocidoTelefono || '';
             draftIdFrenteDataUrl = (c.idDoc && c.idDoc.frente) || '';
             draftIdReversoDataUrl = (c.idDoc && c.idDoc.reverso) || '';
             draftIdMeta.frente = draftIdFrenteDataUrl ? 'ID Frente guardado' : '';
@@ -3388,7 +3417,11 @@
 
             tbody.innerHTML = filtrados.map(c => `
                 <tr>
-                    <td><strong>${c.nombre}</strong></td>
+                    <td>
+                        <div><strong>${c.nombre}</strong></div>
+                        ${c.telefono ? `<div style="font-size:0.75rem; color:#94a3b8;">📞 ${c.telefono}</div>` : ''}
+                        ${c.conocidoNombre ? `<div style="font-size:0.72rem; color:#64748b;">Ref: ${c.conocidoNombre}${c.conocidoParentesco ? ' (' + c.conocidoParentesco + ')' : ''}${c.conocidoTelefono ? ' • ' + c.conocidoTelefono : ''}</div>` : ''}
+                    </td>
                     <td>${c.cedula}</td>
                     <td>${c.direccion}</td>
                     <td>${c.interes}%</td>
@@ -3515,8 +3548,9 @@
 
             historial.unshift(registroTiket);
 
+            const fechaConservada = fecha || new Date().toISOString().split('T')[0];
             document.getElementById('form-prestamo').reset();
-            document.getElementById('prestamo-fecha').valueAsDate = new Date();
+            document.getElementById('prestamo-fecha').value = fechaConservada;
             calcularSimulacion();
             guardarStorage();
             abrirTicketDesdeRegistro(registroTiket);
@@ -4763,6 +4797,10 @@
                 ['Nombre Completo:', c.nombre],
                 ['Cédula / Identidad:', c.cedula],
                 ['Dirección:', c.direccion],
+                ['Teléfono Cliente:', c.telefono || '-'],
+                ['Conocido / Referencia:', c.conocidoNombre || '-'],
+                ['Parentesco:', c.conocidoParentesco || '-'],
+                ['Teléfono Conocido:', c.conocidoTelefono || '-'],
                 ['Interés Predeterminado:', `${c.interes}%`],
                 ['Calificación:', c.estrellas ? `${c.estrellas} / 5 estrellas` : 'Sin calificar'],
                 ['Fecha de Emisión:', new Date().toLocaleString('es-DO')]
